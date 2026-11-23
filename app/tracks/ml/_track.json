@@ -1,0 +1,51 @@
+{
+	"id": "ml",
+	"title": "머신러닝",
+	"subtitle": "내적에서 시작해 DoRA까지 쌓는다",
+	"goal": {
+		"caption": "맨 위층의 목표 식. 아래층의 개념이 이 식의 기호를 하나씩 설명한다.",
+		"lines": [
+			"LoRA   W  = W0 + (α / r) · B A",
+			"DoRA   W′ = m · (W0 + B A) / ‖W0 + B A‖c"
+		]
+	},
+	"layers": [
+		"벡터와 행렬",
+		"랭크와 분해",
+		"미분",
+		"학습",
+		"언어 모델과 SFT",
+		"LoRA",
+		"DoRA"
+	],
+	"order": [
+		"dot",
+		"matvec",
+		"matmul",
+		"transpose",
+		"rank",
+		"outer",
+		"lowrank",
+		"norm",
+		"svd",
+		"grad",
+		"chain",
+		"matgrad",
+		"prodgrad",
+		"linear",
+		"ce",
+		"gd",
+		"backprop",
+		"finetune",
+		"lm",
+		"sft",
+		"attn",
+		"lora",
+		"lorainit",
+		"lorascale",
+		"loraforward",
+		"loramerge",
+		"decomp",
+		"dora"
+	]
+}

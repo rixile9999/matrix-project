@@ -162,3 +162,88 @@ export type LangLookupResponse = { recorded: boolean };
 
 /** `/lang/cheatsheet` load. `passedBy[entryId]`: problems already passed that list the entry in `refs` (others would leak hints). */
 export type LangCheatData = { entries: CheatEntry[]; passedBy: Record<string, { id: string; title: string }[]> };
+
+// ---------------------------------------------------------------------------
+// Concept tracks (e.g. /track/ml). Content format and pure rules: src/lib/core/track.ts.
+// Server: src/lib/server/track.ts. Answers, notes, hints and recorded runs are withheld from the
+// client until the session state allows them; grading happens on the server.
+// Text fields (q, note, hint, say, why, messages) use backtick `code` spans: render with renderInline.
+import type { ItemStatus, ItemType } from './core/track.ts';
+
+export type TrackNode = {
+	id: string;
+	layer: number;
+	title: string;
+	formula: string;
+	itemCount: number;
+	status: 'new' | 'tried' | 'passed'; // passed = some finished session answered every item right
+	best: number; // most items answered right in one finished session (0 if none)
+	ready: boolean; // every prerequisite is passed
+};
+
+/** `/track/[track]` load (404 for an unknown track). Action ?/start (field: conceptId) creates a session and redirects to /track/[track]/[concept]. */
+export type TrackHomeData = {
+	track: { id: string; title: string; subtitle: string; goal: { caption: string; lines: string[] } };
+	passed: number; // concepts passed
+	total: number; // concepts
+	itemTotal: number; // items in all concepts
+	recommended: { id: string; title: string; layer: number } | null; // see recommend() in core/track.ts; null when all passed
+	layers: { layer: number; name: string; passed: number; nodes: TrackNode[] }[]; // ground first; nodes in curriculum order
+};
+
+export type TrackItemView = {
+	idx: number; // 0-based position in the concept
+	t: ItemType;
+	q: string;
+	limitSec: number;
+	options: string[]; // choice: options in this session's (shuffled) order; line: the code lines in order; otherwise []
+	startedAt: number;
+	tries: number; // answers submitted so far
+	lastMsg: string | null; // message of the latest wrong answer (num/shape/expr), null if none
+	hasHint: boolean;
+	hint: string | null; // the hint text once it has been asked for
+	done: null | {
+		status: ItemStatus;
+		answer: string; // the correct answer as text
+		correct: number | null; // choice/line: position of the correct entry in `options`; else null
+		picked: number | null; // choice/line: position the learner picked; else null
+		fixed: string | null; // line: the corrected line; else null
+		note: string;
+		run: string | null; // recorded output of a real run, if the item has one
+		elapsedSec: number;
+		over: boolean; // finished after limitSec
+	};
+};
+
+export type TrackSummary = {
+	passed: boolean; // every item right (on any try) in this session
+	firstTry: number; // items with status 'ok'
+	elapsedSec: number; // sum over items
+	allottedSec: number; // sum of the items' limits
+	rows: { idx: number; t: ItemType; status: ItemStatus; tries: number; elapsedSec: number; limitSec: number; over: boolean; hints: number }[];
+	cards: string[]; // review-card questions of the struggled items (see struggled() in core/track.ts)
+	next: { id: string; title: string } | null; // recommended next concept; null when everything is passed
+};
+
+/** `/track/[track]/[concept]` load: the latest session of that concept (404 unknown track/concept; redirect to /track/[track] if there is no session). */
+export type TrackSessionData = {
+	track: { id: string; title: string };
+	concept: {
+		id: string; layer: number; layerName: string; title: string; formula: string; say: string[]; why: string; itemCount: number;
+		need: { id: string; title: string; passed: boolean }[];
+	};
+	step: 'concept' | 'item' | 'summary'; // concept = reading the concept card; item = `item` is the current one (open, or finished and waiting for ?/next)
+	startedAt: number; // session start (the concept card's clock runs READ_SEC from here)
+	steps: ('todo' | 'now' | 'ok' | 'bad')[]; // one per item; ok covers status 'ok' and 'retry'
+	item: TrackItemView | null; // set when step === 'item'
+	summary: TrackSummary | null; // set when step === 'summary'
+	now: number;
+};
+// `/track/[track]/[concept]` form actions (all POST; failures return fail(400, { error })):
+//   ?/begin    leave the concept card and open item 0
+//   ?/answer   field `answer`: the typed text (num/shape/expr) or the picked position in `options` (choice/line).
+//              choice/line finish on the first answer; the others finish only on a right answer.
+//   ?/hint     reveal the current item's hint
+//   ?/reveal   give up the current item (status 'bad') and show the answer
+//   ?/next     after the current item is finished: open the next item, or end the session after the last one
+//   ?/restart  start a new session of this concept
