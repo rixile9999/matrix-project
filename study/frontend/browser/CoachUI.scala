@@ -8,12 +8,45 @@ import Coach.*
 
 /** Unverified DOM/JSON/HTTP boundary over the verified Coach state machine. */
 object CoachUI {
-  import Main.{el,append,clear,button,str,bool,array}
+  import Main.{el,append,clear,button,str,bool,array,optionalText}
   val stage=dom.document.getElementById("stage")
   var model=Coach.initial
+  // The server's catalogue of models and efforts per coach CLI; the screen only offers what it lists.
+  case class ModelInfo(id: String, name: String, efforts: Vector[String])
+  case class AgentInfo(id: String, name: String, models: Vector[ModelInfo], recModel: String, recEffort: String, fallback: String)
+  var agents=Vector.empty[AgentInfo]
+  val agentKey="study-coach-agent"
+  val agentIds=Vector("codex","claude","qwen","agy")
+  def decodeAgents(raw: js.Dynamic): Vector[AgentInfo]=array(raw).map{a=>
+    AgentInfo(str(a.id),str(a.name),array(a.models).map(m=>ModelInfo(str(m.id),str(m.name),array(m.efforts).map(str))),str(a.recommended.model),str(a.recommended.effort),
+      // What the CLI default resolves to, when the server knows it; display only.
+      if(js.isUndefined(a.fallback)||a.fallback==null)"" else Vector(str(a.fallback.model),str(a.fallback.effort)).filter(_.nonEmpty).mkString(" · "))
+  }
+  def info(provider: String): Option[AgentInfo]=agents.find(_.id==provider)
+  def listed(provider: String,id: String): Option[ModelInfo]=info(provider).flatMap(_.models.find(_.id==id))
+  def recommended(provider: String): (String,String)=info(provider).map(a=>(a.recModel,a.recEffort)).getOrElse(("",""))
+  /** The CLI default, or a listed model with an effort it supports. */
+  def usable(provider: String,id: String,effort: String): Boolean=if(id=="")effort=="" else listed(provider,id).exists(m=>effort==""||m.efforts.contains(effort))
+  /** Unverified browser storage: the last provider and each provider's choice, validated against the catalogue. First visit: Codex, recommended pair. */
+  def initialAgent(): (String,String,String)={
+    val stored=try{
+      val v=js.JSON.parse(dom.window.localStorage.getItem(agentKey));val p=str(v.provider);val c=v.selectDynamic(p)
+      Some((p,str(c.model),str(c.effort)))
+    }catch{case _:Throwable=>scala.None}
+    val provider=stored.map(_._1).filter(agentIds.contains).getOrElse("codex")
+    stored.filter(c=>c._1==provider&&usable(provider,c._2,c._3)).map(c=>(provider,c._2,c._3)).getOrElse{val (m,e)=recommended(provider);(provider,m,e)}
+  }
+  def saveAgent(): Unit=try{
+    val box=js.Dynamic.literal()
+    try{val old=js.JSON.parse(dom.window.localStorage.getItem(agentKey));agentIds.foreach(k=>{val c=old.selectDynamic(k);if(!js.isUndefined(c))box.updateDynamic(k)(c)})}catch{case _:Throwable=>()}
+    box.updateDynamic(model.provider)(js.Dynamic.literal(model=model.model,effort=model.effort));box.updateDynamic("provider")(model.provider)
+    dom.window.localStorage.setItem(agentKey,js.JSON.stringify(box))
+  }catch{case _:Throwable=>()}
   var token=""
   var notionReady=false
   var paths=Vector.empty[String]
+  var reviewCards=0
+  var reviewNotes=Vector.empty[String]
   var abort: Option[dom.AbortController]=scala.None
   var korean=dom.window.localStorage.getItem("drill-language")=="ko"
   var noteEditorOpen=false
@@ -82,7 +115,7 @@ object CoachUI {
     resize(workShare);grip
   }
   def t(en: String,ko: String): String=if(korean)ko else en
-  def decode(v: js.Dynamic): Frame=Frame(str(v.path),str(v.problem),str(v.draft),str(v.saved),str(v.version),str(v.dialogue),"","",bool(v.proposal))
+  def decode(v: js.Dynamic): Frame=Frame(str(v.path),str(v.problem),str(v.draft),str(v.saved),str(v.version),str(v.dialogue),"","",bool(v.proposal),str(v.submission),str(v.nextProblem),str(v.learningStatus),optionalText(v.verdict),optionalText(v.grade))
   def decodeNote(v: js.Dynamic): Note=Note(str(v.path),str(v.markdown),str(v.saved),str(v.version),str(v.url),str(v.status),str(v.error),str(v.pending))
   def textArea(id: String,label: String,value: String)(edit: String=>Unit): dom.html.TextArea = {
     val a=el("textarea").asInstanceOf[dom.html.TextArea];a.id=id;a.setAttribute("aria-label",label);a.value=value;a.spellcheck=false;if(id=="coach-draft")a.maxLength=32000;a.disabled=model.pending match {case w:Waiting=>w.kind==Load();case _=>false}
@@ -110,16 +143,27 @@ object CoachUI {
   def action(label: String,id: String,enabled: Boolean)(f: =>Unit): dom.html.Button={
     val serial=model.serial;val b=button(label){if(serial==model.serial)f};b.id=id;b.disabled = !enabled;b
   }
+  def notice(): dom.html.Element={
+    val node=el("p","coach-status",model.notice).asInstanceOf[dom.html.Element]
+    node.id="coach-notice";node.setAttribute("role","status");node.setAttribute("aria-live","polite");node
+  }
   def dispatch(msg: Msg): Unit={
     msg match {
-      case Completed(ticket,_,_) if accepts(model,ticket)=>model.pending match {case w:Waiting if w.kind==Chat()||w.kind==Submit()||w.kind==Example()=>sessionActive=true;case _=>()}
+      case Completed(ticket,result,_) if accepts(model,ticket)=>model.pending match {case w:Waiting if w.kind==Chat()||w.kind==Submit()||w.kind==Example()||(w.kind==Child()&&result.path==model.frame.path)=>sessionActive=true;case _=>()}
       case NoteCompleted(ticket,_,_) if accepts(model,ticket)=>model.pending match {case w:Waiting if w.kind==FinishStudy()=>sessionActive=false;case _=>()}
       case _=>()
     }
     val previous=model;val result=Coach.update(model,msg);model=result.model
-    msg match {case Edit(text)=>WorkUI.edited(model.frame.path,text);case Cancel()=>WorkUI.cancel();case Back() if model.frame.path!=previous.frame.path=>WorkUI.enter(model.frame);case _=>()}
+    msg match {case Agent(_,_,_) if model!=previous=>saveAgent();case Edit(text)=>WorkUI.edited(model.frame.path,text);case Cancel()=>WorkUI.cancel();case Back() if model.frame.path!=previous.frame.path=>WorkUI.enter(model.frame);case _=>()}
     if(model.frame.path!="" && !paths.contains(model.frame.path))paths=paths:+model.frame.path
     if(model!=previous)msg match {case Edit(_)|Question(_)|EditNote(_)=>patch();case ObservedNote(_,_)=>patchNotes();case _=>render()}
+    msg match {
+      case Completed(ticket,_,_) if accepts(previous,ticket)=>previous.pending match {
+        case w:Waiting if w.kind==Feedback()=>Option(dom.document.getElementById("coach-dialogue")).foreach(_.scrollIntoView(false))
+        case _=>()
+      }
+      case _=>()
+    }
     execute(result.effect)
   }
   def patch(): Unit={
@@ -129,13 +173,14 @@ object CoachUI {
     val dirty=dom.document.getElementById("coach-dirty");if(dirty!=null)dirty.textContent=if(Coach.dirty(model))t("Unsubmitted changes","제출하지 않은 변경")else t("No unsubmitted changes","제출하지 않은 변경 없음")
     val back=dom.document.getElementById("coach-back");if(back!=null)back.asInstanceOf[dom.html.Button].disabled = !ready(model)||Coach.dirty(model)||model.frame.question!=""
     val picker=dom.document.getElementById("coach-problem");if(picker!=null)picker.asInstanceOf[dom.html.Select].disabled = !enabled(model,Load())||Coach.stackUnsaved(model.parents)
+    val next=dom.document.getElementById("coach-next");if(next!=null)next.asInstanceOf[dom.html.Button].disabled = !Coach.nextEnabled(model)
   }
   def request(w: Waiting): Unit={
     val controller=new dom.AbortController();abort=Some(controller)
     val timeout=dom.window.setTimeout(()=>controller.abort(),130000)
     val f=w.frame
     val kind=w.kind match {case Chat()=>"chat";case Child()=>"subproblem";case Example()=>"example";case _=>""}
-    val path=w.kind match {case Load()=>"open";case Save()=>"save";case Submit()=>"submit";case ReadNote()=>"notes-read";case FinishStudy()=>"session-ended";case SaveNote()=>"notes-save";case RetryNotes()=>"notes-retry";case _=>"ask"}
+    val path=w.kind match {case Load()=>"open";case Save()=>"save";case Submit()=>"submit";case Feedback()=>"feedback";case ReadNote()=>"notes-read";case FinishStudy()=>"session-ended";case SaveNote()=>"notes-save";case RetryNotes()=>"notes-retry";case _=>"ask"}
     if(w.kind==Submit() && (retryId==""||retryDraft!=f.draft||retryPath!=f.path)){
       retryWork=null;retryId=js.Dynamic.global.crypto.randomUUID().asInstanceOf[String];retryDraft=f.draft;retryPath=f.path
     }
@@ -144,8 +189,8 @@ object CoachUI {
       if(w.kind==Submit())retryWork=reference
       if(!accepts(model,w.ticket))throw new Exception("Request cancelled")
       val payload=js.Dynamic.literal(path=if(w.kind==Load())w.target else f.path,problem=f.problem,draft=f.draft,version=f.version,
-        provider=w.provider,action=kind,message=if(w.kind==Child())(if(f.question.nonEmpty)f.question else t("I don't know","모르겠다"))else if(w.kind==Example())t("Show an example","예제를 보여줘")else f.question,
-        selection=f.selection,requestId=retryId,work=reference,note=js.Dynamic.literal(path=w.note.path,markdown=w.note.markdown,version=w.note.version))
+        provider=w.provider,model=w.model,effort=w.effort,action=kind,message=if(w.kind==Child())(if(f.question.nonEmpty)f.question else t("I don't know","모르겠다"))else if(w.kind==Example())t("Show an example","예제를 보여줘")else f.question,
+        selection=f.selection,requestId=retryId,answer=f.submission,language=if(korean)"ko"else"en",work=reference,note=js.Dynamic.literal(path=w.note.path,markdown=w.note.markdown,version=w.note.version))
       val options=new dom.RequestInit{};options.method=dom.HttpMethod.POST;options.headers=js.Dictionary("content-type"->"application/json","x-study-coach"->token)
       options.body=js.JSON.stringify(payload);options.signal=controller.signal
       dom.fetch("/api/coach/"+path,options).toFuture.flatMap{r=>r.json().toFuture.map{raw=>val data=raw.asInstanceOf[js.Dynamic];if(!r.ok)throw new Exception(str(data.error));data}}
@@ -158,10 +203,10 @@ object CoachUI {
           if(noteKind(w.kind))dispatch(NoteCompleted(w.ticket,decodeNote(data.note),str(data.message)))
           else {
             val next=decode(data.frame)
-            dispatch(Completed(w.ticket,if(w.kind==Load()||w.kind==Child())WorkUI.enter(next)else next,str(data.message)))
+            dispatch(Completed(w.ticket,if(w.kind==Load()||(w.kind==Child()&&next.path!=f.path))WorkUI.enter(next)else next,str(data.message)))
           }
         }catch{case e:Throwable=>WorkUI.cancel();dispatch(Failed(w.ticket,Option(e.getMessage).getOrElse("Could not open work record")))}
-        case Failure(e)=>WorkUI.after(w,false,model.frame.draft);dispatch(Failed(w.ticket,Option(e.getMessage).getOrElse(t("Request failed","요청 실패"))))
+        case Failure(e)=>WorkUI.after(w,false,model.frame.draft);dispatch(Failed(w.ticket,(if(w.kind==Feedback())t("Answer saved. Feedback failed; retry feedback: ","답안은 저장됐어. 피드백 실패 · 피드백 다시 요청: ")else"")+Option(e.getMessage).getOrElse(t("Request failed","요청 실패"))))
       }
     }
   }
@@ -184,7 +229,7 @@ object CoachUI {
     else body.mkString("\n").trim
   }
   def latestReply(raw: String): String={
-    val turn="## \\d{4}-\\d{2}-\\d{2}T\\S+ · (codex|claude|qwen|agy) · (chat|example|subproblem)".r
+    val turn="## \\d{4}-\\d{2}-\\d{2}T\\S+ · (codex|claude|qwen|agy) · (chat|example|subproblem|feedback)".r
     var reply=Vector.empty[String];var inTurn=false;var inReply=false
     var fence=' ';var fenceLength=0
     raw.linesIterator.foreach{line=>
@@ -218,6 +263,12 @@ object CoachUI {
       button(if(korean)"English"else"한국어"){korean = !korean;dom.window.localStorage.setItem("drill-language",if(korean)"ko"else"en");render()},
       button(t("Full width","화면 폭 채우기")){resizeWorkspace(dom.document.documentElement.clientWidth)})
     append(stage,header)
+    if(model.frame.path.isEmpty && (reviewCards>0 || reviewNotes.nonEmpty)){
+      val review=el("section","coach-review");review.id="coach-review"
+      val link=el("a","",t("Review","복습")+(if(reviewCards>0)" · "+reviewCards else "")).asInstanceOf[dom.html.Anchor];link.id="coach-review-link";link.href="/";append(review,link)
+      if(reviewNotes.nonEmpty){val notes=el("small","",t("Notes","노트")+" · "+reviewNotes.mkString(" · "));notes.id="coach-review-notes";append(review,notes)}
+      append(stage,review)
+    }
     val toolbar=el("div","coach-toolbar")
     val picker=el("select").asInstanceOf[dom.html.Select];picker.id="coach-problem";picker.setAttribute("aria-label",t("Problem file","문제 파일"))
     val options=(if(model.frame.path.nonEmpty && !paths.contains(model.frame.path))paths:+model.frame.path else paths)
@@ -239,20 +290,54 @@ object CoachUI {
       draft.onkeydown=(e:dom.KeyboardEvent)=>if(e.key=="Tab" && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey){e.preventDefault();indentAnswer(draft,e.shiftKey)}
       val tracking=el("p","coach-status");tracking.id="coach-work-status";tracking.setAttribute("hidden","");append(work,tracking,draft)
       val editorActions=el("div","coach-actions")
-      append(editorActions,action(t("Submit answer","답 제출"),"coach-submit",enabled(model,Submit())){dispatch(Start(Submit(),""))})
-      append(work,editorActions,el("small","",t("Submitting saves a new answer file; it does not grade it.","제출은 새 답 파일로 저장해. 자동 채점은 하지 않아.")))
+      val submitting=model.pending match {case w:Waiting=>w.kind==Submit();case _=>false}
+      append(editorActions,action(if(submitting)t("Submitting…","제출 중…")else t("Submit answer","답 제출"),"coach-submit",enabled(model,Submit())){dispatch(Start(Submit(),""))})
+      if(model.frame.submission.nonEmpty)append(editorActions,action(t("Request feedback","피드백 다시 요청"),"coach-feedback",enabled(model,Feedback())){dispatch(Start(Feedback(),""))})
+      val verdictWord=model.frame.verdict match {case "pass"=>t("Pass","통과");case "fail"=>t("Fail","미통과");case "partial"=>t("Partial","부분");case "unknown"=>t("Unclear","미확인");case "unavailable"=>t("Ungraded","미채점");case _=>""}
+      if(verdictWord.nonEmpty){val mark=el("span","coach-verdict coach-verdict-"+model.frame.verdict,verdictWord);mark.id="coach-verdict";mark.setAttribute("role","status");append(editorActions,mark)}
+      append(work,editorActions)
+      if(verdictWord.nonEmpty && model.frame.grade.nonEmpty){val out=el("pre","",model.frame.grade);out.id="coach-grade";out.tabIndex=0;out.setAttribute("aria-label",t("Test output","실행 결과"));append(work,out)}
+      append(work,notice())
       val dirtyLabel=el("p","coach-status");dirtyLabel.id="coach-dirty";append(work,dirtyLabel)
       if(dirty(model))append(work,el("small","",t("Submit your answer before changing problems or returning.","문제를 바꾸거나 돌아가기 전에 답안을 제출해.")))
       append(panel,el("h2","",t("Talk to your coach","코치와 대화")))
       val provider=el("select").asInstanceOf[dom.html.Select];provider.id="coach-provider";provider.setAttribute("aria-label",t("Coach agent","코치 에이전트"))
       Vector("codex"->"Codex","claude"->"Claude Code","qwen"->"Qwen Code","agy"->"agy").foreach{(id,name)=>val o=el("option","",name).asInstanceOf[dom.html.Option];o.value=id;append(provider,o)}
-      provider.value=model.provider;provider.disabled = !ready(model);provider.onchange=(_:dom.Event)=>dispatch(Provider(provider.value));append(panel,provider)
+      provider.value=model.provider;provider.disabled = !ready(model);provider.onchange=(_:dom.Event)=>{val (m,e)=recommended(provider.value);dispatch(Agent(provider.value,m,e))}
+      val agent=el("div","coach-agent");append(agent,provider)
+      val (recModel,recEffort)=recommended(model.provider);val mark=t(" · recommended"," · 권장")
+      val models=el("select").asInstanceOf[dom.html.Select];models.id="coach-model";models.setAttribute("aria-label",t("Coach model","코치 모델"))
+      val resolved=info(model.provider).map(_.fallback).filter(_.nonEmpty).map(" · "+_).getOrElse("")
+      val plain=el("option","",t("CLI default","CLI 기본값")+resolved+(if(recModel=="")mark else "")).asInstanceOf[dom.html.Option];plain.value="";append(models,plain)
+      info(model.provider).foreach(_.models.foreach{m=>val o=el("option","",m.name+(if(m.id==recModel)mark else "")).asInstanceOf[dom.html.Option];o.value=m.id;append(models,o)})
+      models.value=model.model;models.disabled = !ready(model)
+      models.onchange=(_:dom.Event)=>{
+        val supported=model.effort==""||listed(model.provider,models.value).exists(_.efforts.contains(model.effort))
+        val effort=AgentChoice.afterModelChange(supported,models.value==recModel) match {case AgentChoice.KeepEffort()=>model.effort;case AgentChoice.RecommendedEffort()=>recEffort;case _=>""}
+        dispatch(Agent(model.provider,models.value,effort))
+      }
+      append(agent,models)
+      val efforts=listed(model.provider,model.model).map(_.efforts).getOrElse(Vector.empty)
+      if(efforts.nonEmpty){
+        val levels=el("select").asInstanceOf[dom.html.Select];levels.id="coach-effort";levels.setAttribute("aria-label",t("Reasoning effort","추론 강도"))
+        val recommendedHere=model.model==recModel
+        val none=el("option","",t("default","기본값")+(if(recommendedHere&&recEffort=="")mark else "")).asInstanceOf[dom.html.Option];none.value="";append(levels,none)
+        efforts.foreach{e=>val o=el("option","",e+(if(recommendedHere&&e==recEffort)mark else "")).asInstanceOf[dom.html.Option];o.value=e;append(levels,o)}
+        levels.value=model.effort;levels.disabled = !ready(model)
+        levels.onchange=(_:dom.Event)=>dispatch(Agent(model.provider,model.model,levels.value))
+        append(agent,levels)
+      }
+      append(panel,agent)
       val reply=latestReply(model.frame.dialogue)
       val dialogue=el("div","coach-dialogue").asInstanceOf[dom.html.Element];dialogue.id="coach-dialogue"
       dialogue.setAttribute("role","region");dialogue.setAttribute("aria-label",t("Latest coach reply","최근 코치 답변"));dialogue.tabIndex=0
       resizable(dialogue,"coach-dialogue")
-      if(reply.isEmpty)dialogue.textContent=t("Ask freely. Questions do not submit your answer.","자유롭게 질문해. 채팅은 답안 제출과 별개야.")else append(dialogue,Markdown.render(reply))
+      val awaitingFeedback=model.pending match {case w:Waiting=>w.kind==Feedback();case _=>false}
+      if(awaitingFeedback)dialogue.textContent=t("Answer saved. Your coach is reviewing it…","답안을 저장했어. 코치가 피드백을 작성하고 있어…")
+      else if(reply.isEmpty)dialogue.textContent=t("Ask freely. Questions do not submit your answer.","자유롭게 질문해. 채팅은 답안 제출과 별개야.")else append(dialogue,Markdown.render(reply))
       append(panel,dialogue,el("small","",t("Latest reply · drag the bottom-right corner to resize","최근 답변 · 오른쪽 아래 모서리를 끌어 크기 조절")))
+      if(model.frame.learningStatus=="mastered")append(panel,el("p","coach-mastery",t("Goal met","목표 달성")))
+      if(model.frame.nextProblem.nonEmpty)append(panel,action(t("Next","다음"),"coach-next",Coach.nextEnabled(model)){dispatch(Coach.nextMsg(model))})
       val question=textArea("coach-question",t("Question to coach","코치에게 질문"),model.frame.question)(s=>dispatch(Question(s)))
       question.placeholder=t("Why? What does this syntax mean? My intention was…","왜? 이 문법은 뭐야? 내 의도는…")
       question.onkeydown=(e:dom.KeyboardEvent)=>if(!e.isComposing && e.key=="Enter" && (e.ctrlKey||e.metaKey)){e.preventDefault();sendQuestion()}
@@ -265,7 +350,7 @@ object CoachUI {
     }
     renderNotes()
     if(!ready(model))append(stage,el("p","coach-status",t("Working…","처리 중…")),button(t("Cancel request","요청 취소")){dispatch(Cancel())})
-    val notice=el("p","coach-status",model.notice);notice.id="coach-notice";notice.setAttribute("role","status");append(stage,notice)
+    if(model.frame.path.isEmpty)append(stage,notice())
     patch()
   }
   def patchNotes(): Unit={
@@ -337,7 +422,11 @@ object CoachUI {
     dom.window.addEventListener("pagehide",(_:dom.Event)=>{WorkUI.pause();endOnLeave()})
     dom.window.addEventListener("beforeunload",(e:dom.BeforeUnloadEvent)=>if(Coach.unsaved(model)|| !ready(model)){e.preventDefault();e.returnValue=""})
     dom.fetch("/api/coach/problems").toFuture.flatMap(r=>r.json().toFuture).onComplete{
-      case Success(raw)=>try{val data=raw.asInstanceOf[js.Dynamic];token=str(data.token);notionReady=bool(data.notionConfigured);paths=array(data.problems).map(str);render();observeNotes();pollTimer=dom.window.setInterval(()=>observeNotes(),2000)}catch{case _:Throwable=>stage.appendChild(el("p","",t("Could not read problem list","문제 목록을 읽지 못했어")))}
+      case Success(raw)=>try{val data=raw.asInstanceOf[js.Dynamic];token=str(data.token);notionReady=bool(data.notionConfigured);paths=array(data.problems).map(str)
+        agents=try decodeAgents(data.agents) catch{case _:Throwable=>Vector.empty}
+        val (p,m,e)=initialAgent();dispatch(Agent(p,m,e))
+        try{val review=data.review;reviewCards=if(js.typeOf(review.cards)=="number")math.max(0,review.cards.asInstanceOf[Double].toInt)else 0;reviewNotes=array(review.notes).map(str).filter(_.matches("\\d{4}-\\d{2}-\\d{2}"))}catch{case _:Throwable=>reviewCards=0;reviewNotes=Vector.empty}
+        render();observeNotes();pollTimer=dom.window.setInterval(()=>observeNotes(),2000)}catch{case _:Throwable=>stage.appendChild(el("p","",t("Could not read problem list","문제 목록을 읽지 못했어")))}
       case Failure(_)=>stage.appendChild(el("p","",t("Could not connect to local coach server","로컬 코치 서버에 연결하지 못했어")))
     }
   }

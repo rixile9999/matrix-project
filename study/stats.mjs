@@ -18,6 +18,19 @@ const today = process.argv[4] ?? ymd(new Date());
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '–');
 const key = (e) => `${e.field}/${e.id}`;
 
+// The stored body of a web submission, found by its request id. Terminal answers carry no id and are never compared.
+const answerBody = (e) => {
+	const folder = join(dirname(logPath), String(e.field));
+	if (!e.requestId || !e.source || !existsSync(folder)) return null;
+	const stem = e.source.split('/').at(-1).replace(/\.md$/, '');
+	for (const f of readdirSync(folder)) {
+		if (!f.startsWith(`${stem}.answer`) || !f.endsWith('.md')) continue;
+		const raw = readFileSync(join(folder, f), 'utf8'), end = raw.startsWith('---\n') ? raw.indexOf('\n---\n') : -1;
+		if (end >= 0 && raw.slice(4, end).split('\n').includes(`request: ${e.requestId}`)) return raw.slice(end + 5);
+	}
+	return null;
+};
+
 // one record per problem
 const problems = new Map();
 const recalls = new Map();
@@ -33,7 +46,11 @@ for (const e of events) {
 	if (e.event === 'asked') { const q = problems.get(key(e)); if (q) q.asked++; continue; }
 	const p = problems.get(key(e)) ?? { field: e.field, id: e.id, parent: e.parent ?? null, depth: e.depth ?? 0, answers: [], reviews: [], offered: 0, accepted: 0, declined: 0, example: false, revisit: null, asked: 0 };
 	if (e.event === 'posed') { p.parent = e.parent ?? null; p.depth = e.depth ?? 0; p.posedAt = e.at; }
-	if (e.event === 'answered') p.answers.push(e);
+	if (e.event === 'answered') { // resubmitting the same text is the same answer, not another attempt
+		const body = answerBody(e);
+		if (body === null || body !== p.lastBody) p.answers.push(e);
+		p.lastBody = body;
+	}
 	if (e.event === 'reviewed') p.reviews.push(e);
 	if (e.event === 'offered') p.offered++;
 	if (e.event === 'accepted') p.accepted++;
@@ -149,7 +166,7 @@ lines.push(offered ? `하위 문제 제안 ${offered} · 수락 ${accepted} (${p
 
 lines.push('## 도움', '');
 const helps = new Map();
-for (const e of events) if (e.event === 'answered') helps.set(e.help ?? '모름', (helps.get(e.help ?? '모름') ?? 0) + 1);
+for (const e of all.flatMap((p) => p.answers)) helps.set(e.help ?? '모름', (helps.get(e.help ?? '모름') ?? 0) + 1);
 if (helps.size) table(['도움', '답'], [...helps].map(([h, n]) => [h, n]));
 else lines.push('없음', '');
 

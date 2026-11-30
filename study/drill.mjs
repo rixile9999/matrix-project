@@ -5,12 +5,14 @@ import { execFile, execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultPolicy, startDrill } from './drill/index.mjs';
-import { readEvents } from './drill/shell/files.mjs';
-import { createCoachHandler } from './coach/http.mjs';
-import { studyCardStates } from './memorization.mjs';
+import { loadSets, readEvents } from './drill/shell/files.mjs';
+import { ymd } from './drill/shell/time.mjs';
+import { reviewDue, studyCardStates } from './memorization.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 execFileSync(process.execPath, [join(here, 'frontend/build.mjs'), '--if-needed'], { stdio: 'inherit' });
+// The coach module imports the generated, verified server rules (coach/verified.mjs), so it loads only after the build above.
+const { createCoachHandler } = await import('./coach/http.mjs');
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const dir = resolve(opt('dir') ?? here), nowOpt = opt('now');
@@ -31,7 +33,9 @@ const refreshStats = () => new Promise((done, fail) => execFile(process.execPath
   [join(here, 'stats.mjs'), logPath, join(dir, 'STATS.md'), ...(nowOpt ? [nowOpt] : [])],
   {timeout:15000}, error => error ? fail(error) : done()));
 
-const coach = createCoachHandler(dir, {notes:{afterSave:refreshStats}});
+// Review-first nudge for /learn: how much is due today. Read fresh on every request; the coach handler falls back to zeros on error.
+const review = () => reviewDue({ sets: loadSets(activatedSets()), events: readEvents(logPath), notesDir: join(dir, 'notes'), today: nowOpt ?? ymd(new Date()) });
+const coach = createCoachHandler(dir, {notes:{afterSave:refreshStats}, review});
 const { url } = await startDrill({
 	extraRoute: coach,
 	sets: activatedSets, // a function: re-read on every request, so a new `activated` line shows up without a restart

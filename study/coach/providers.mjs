@@ -11,16 +11,35 @@ export const providers = Object.freeze({
   agy: { command: 'agy', args: ['--output-format', 'json', '--mode', 'plan', '--sandbox', '--print-timeout', '120s'], promptArg: true }
 });
 
-export async function runProvider(provider, prompt, { signal, timeoutMs = 120_000, maxBytes = 262_144, executables = {} } = {}) {
-  const spec = providers[provider];
+// What may reach argv from a model or effort choice. Browser text is checked again here, whatever the caller validated.
+export const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+export const EFFORTS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max', 'ultra']);
+export const isModelId = value => typeof value === 'string' && MODEL_ID.test(value);
+export const isEffort = value => typeof value === 'string' && EFFORTS.includes(value);
+
+// Flags for a non-empty choice, placed by each CLI's own syntax. `''` leaves the CLI default. qwen and agy have no effort control.
+export function chosenFlags(provider, model = '', effort = '') {
   if (!Object.hasOwn(providers, provider)) throw new Error('Unknown coach provider');
+  if (model !== '' && !isModelId(model)) throw new Error('Invalid coach model');
+  if (effort !== '' && !isEffort(effort)) throw new Error('Invalid coach effort');
+  if (effort !== '' && (provider === 'qwen' || provider === 'agy')) throw new Error(`Coach ${provider} has no effort control`);
+  const model1 = model === '' ? [] : provider === 'claude' || provider === 'agy' ? ['--model', model] : ['-m', model];
+  const effort1 = effort === '' ? [] : provider === 'codex' ? ['-c', `model_reasoning_effort="${effort}"`] : ['--effort', effort];
+  return [...model1, ...effort1];
+}
+
+export async function runProvider(provider, prompt, { signal, timeoutMs = 120_000, maxBytes = 262_144, executables = {}, model = '', effort = '' } = {}) {
+  if (!Object.hasOwn(providers, provider)) throw new Error('Unknown coach provider');
+  const spec = providers[provider], flags = chosenFlags(provider, model, effort);
+  // Codex reads the prompt from the final `-`; the choice goes just before it. agy takes the prompt as `--print=`, always last.
+  const argv = spec.promptArg ? [...spec.args, ...flags, '--print=' + prompt] : spec.file ? [...spec.args.slice(0, -1), ...flags, spec.args.at(-1)] : [...spec.args, ...flags];
   if (typeof prompt !== 'string' || Buffer.byteLength(prompt) > 131_072) throw new Error('Coach input too large');
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid timeout');
   signal?.throwIfAborted();
   const cwd = await mkdtemp(join(tmpdir(), 'study-coach-'));
   try {
     return await new Promise((resolve, reject) => {
-      const child = spawn(executables[provider] ?? spec.command, spec.promptArg ? [...spec.args, '--print=' + prompt] : spec.args, { cwd, shell: false, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'] });
+      const child = spawn(executables[provider] ?? spec.command, argv, { cwd, shell: false, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'] });
       let bytes = 0, out = '', diagnostic = '', failure = null, settled = false;
       const stop = error => { failure ??= error; try { if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch {} };
       const aborted = () => stop(new Error('Coach request cancelled'));

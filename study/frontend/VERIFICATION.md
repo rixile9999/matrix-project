@@ -1,6 +1,6 @@
 # TEA 암기 UI의 정적 보장과 경계 검사
 
-실제 실행 소스의 핵심 발췌다. 각 증명은 원본 함수의 사전조건 아래에서 성립한다. [빌드 기록](.build/manifest.json): **534개 유효, 반례·미결정 0개**. 증명한 순수 규칙에는 중복 유닛테스트를 추가하지 않는다.
+실제 실행 소스의 핵심 발췌다. 각 증명은 원본 함수의 사전조건 아래에서 성립한다. [빌드 기록](.build/manifest.json): **725개 유효, 반례·미결정 0개**. 증명한 순수 규칙에는 중복 유닛테스트를 추가하지 않는다.
 
 1. **학습 단계는 ADT로 제한한다.** [Core.scala](shared/Core.scala). 정수 단계 범위 검사는 타입으로 대체했다.
 
@@ -69,7 +69,7 @@
    v.start.enabled==(m.screen==Catalogue() && anySelected(m.choices))
    ```
 
-9. **증명이 잘못된 코드를 잡는지도 확인한다.** [mutations.mjs](verification/mutations.mjs)는 임시 복사본에서 오래된 사건 차단·수정 대상·재시도 본문·중복 저장 방지를 각각 깨뜨린다. 기존 네 변형·코치의 늦은 응답·부모 초안 복원·노트 수정 덮어쓰기·늦은 자동 갱신·하위 문제 제출 차단·제출 후 미저장 상태·풀이 시계 정지·코치 대기 시간 오산입·막힘 요청 오분류의 열세 변형 모두 실제 반례로 거부해야 통과한다. 런타임 유닛테스트가 아닌 검증 장치의 민감도 검사다.
+9. **증명이 잘못된 코드를 잡는지도 확인한다.** [mutations.mjs](verification/mutations.mjs)는 임시 복사본에서 오래된 사건 차단·수정 대상·재시도 본문·중복 저장 방지를 각각 깨뜨린다. 기존 네 변형·코치의 늦은 응답·부모 초안 복원·노트 수정 덮어쓰기·늦은 자동 갱신·하위 문제 제출 차단·제출 후 미저장 상태·풀이 시계 정지·코치 대기 시간 오산입·막힘 요청 오분류·제출 후 피드백 누락·피드백의 편집 덮어쓰기의 열다섯 변형 모두 실제 반례로 거부해야 통과한다. 런타임 유닛테스트가 아닌 검증 장치의 민감도 검사다.
 
    ```js
    if(r.error || !summary || +summary[3]===0)throw Error(`${mutant.name}: no proved counterexample; inspect .build/mutation-${mutant.name}.log`);
@@ -164,11 +164,11 @@
 
 최신 검사 수와 소스 대응은 `.build/manifest.json`, `.build/mutations.json` 및 실행 결과로 확인한다. 서버 한 프로세스 내부 직렬화와 버전 검사는 운영 통제이며, 다른 프로세스의 동시 편집·전원 장애·여러 Notion 요청을 하나의 트랜잭션처럼 보장하지는 않는다.
 
-21. **미검증 하위 문제도 답안 저장 가능 — 채점 여부와 분리한다.** [CoachLaws.scala](verification/CoachLaws.scala). `proposalAllowsSubmission`은 유효한 대기 없는 상태에서 문제 경로·답안이 있으면 제출 효과가 반드시 나옴을 증명한다. `submissionPreservesWorkspace`는 제출 응답이 문제·검증 표시·부모 상태를 보존하고, 요청 시점 답안만 저장됨으로 표시함을 증명한다. 이후 추가 입력은 미제출 상태로 남는다.
+21. **기존 미검증 제안(`.proposal.md`)도 답안 저장 가능 — 채점 여부와 분리한다.** [CoachLaws.scala](verification/CoachLaws.scala). `proposalAllowsSubmission`은 유효한 대기 없는 상태에서 문제 경로·답안이 있으면 제출 효과가 반드시 나옴을 증명한다. `submissionPreservesWorkspace`는 제출 응답이 문제·검증 표시·부모 상태를 보존하고, 요청 시점 답안만 저장됨으로 표시함을 증명한다. 이후 추가 입력은 미제출 상태로 남는다.
 
     ```scala
     case Request(w)=>w.kind==Submit() && w.frame==m.frame
-    next.frame==m.frame.copy(saved=w.frame.draft) && next.parents==m.parents
+    next.frame==m.frame.copy(saved=w.frame.draft,submission=result.submission,verdict=result.verdict,grade=result.grade) && next.parents==m.parents
     ```
 
 22. **답안·예제 실제 보관은 경계 검사다.** [HTTP 검사](../coach/test/http.test.mjs), [Chrome 검사](test/coach.test.mjs). 제안 답안의 중복 요청·재제출, 정상적인 부모/깊이, 예제의 번호별 보존·출처·미검증 표시와 화면 제출 버튼을 검사한다. 예제는 문제 옆 `.example*.md`에 저장하며 모델 응답의 정답 여부를 증명한 것은 아니다.
@@ -196,3 +196,36 @@
     assert.deepEqual((await retryRequest).postDataJSON().work,originalReference);
     assert.equal(readFileSync(join(dir,'sample/p001.answer.md'),'utf8'),firstSubmission);
     ```
+
+27. **제출 저장 후 피드백으로 이어짐 — 공유 Scala 전이 증명.** `submissionRequestsFeedback`은 유효한 제출 응답에 저장 경로가 있으면 반드시 Feedback 효과가 나옴을 증명한다. `feedbackPreservesEdits`는 응답이 추가 입력·제출 기준·질문·부모 상태를 보존함을 증명한다.
+
+    ```scala
+    case Request(w)=>w.kind==Feedback() && w.frame.submission==result.submission
+    next.frame==m.frame.copy(dialogue=result.dialogue,nextProblem=result.nextProblem,learningStatus=result.learningStatus)
+    ```
+
+28. **이해는 실행 채점으로만 판정한다 — 목표·다음 단계·하위 문제 게시를 증명한다.** [Server.scala](shared/Server.scala), [ServerLaws.scala](verification/ServerLaws.scala). `GOAL.md`와 `log.jsonl`은 [learning.mjs](../coach/learning.mjs)가 사실(조건별 `reviewed/tests/pass` 여부, 부모 존재 여부)로 바꾸고, 규칙은 그 사실만 본다. 증명한 법칙(전부 Server 객체의 실제 함수): 빈 목록은 목표가 아니다(`emptyIsNoGoal`). 조건이 모두 충족일 때만 `Mastered`다(`masteredExactlyWhenNoCriterionIsUnmet`, `aMetGoalHasEveryCriterionMet`). 다음 조건은 첫 미충족 조건이다. 앞은 모두 충족이고 그 자신은 미충족이다(`theNextCriterionIsTheFirstUnmetOne`, 귀납). 통과 없이는 이동하지 않고(`noMoveWithoutAnExecutedPass`), 제안 문제는 늘 머물며(`aProposalNeverMoves`), 통과한 하위 문제는 어떤 목표 상태에서도 부모로 돌아온다(`aPassedChildReturnsToItsParent`, `returnOnlyFromAPassedChild`). 앞으로 가는 것은 미충족 조건이 있는 통과한 루트뿐이고(`advanceOnlyFromAPassedRootWithAnUnmetCriterion`, `aPassedRootAdvancesToTheFirstUnmetCriterion`), 끝남은 모든 조건이 충족일 때뿐이다(`doneOnlyWhenEveryCriterionIsMet`, `aPassedRootOfAMetGoalIsDone`). 목표 없는 루트는 머문다(`aPassedRootWithoutAGoalStays`). 하위 문제는 요청·걸러내기·모범답안 통과·stub 실패가 모두 참일 때만 게시한다(`noChildWithoutARequest`, `noChildFromUnscreenedText`, `noChildWithoutAPassingSolution`, `noChildWhenAStubPassesItsCases`, `aVerifiedRequestedChildIsPublished`). 미검증으로 남긴 것: 텍스트 걸러내기(샌드박스가 아님), 생성한 테스트 파일 틀, 검증 실행(로컬 권한), `GOAL.md` 읽기와 오류 메시지, 사실 추출. 이를 [subproblem.test.mjs](../coach/test/subproblem.test.mjs), 실제 `scala-cli` 한 번([grade.test.mjs](../coach/test/grade.test.mjs)), [효과별 HTTP 검사](../coach/test/http.test.mjs)가 확인한다. 증명은 사실이 맞다는 것까지 보장하지 않는다.
+
+    ```scala
+    nextStep(passed,child,proposal,goal) match {case Advance(k)=>passed && !child && !proposal && goal==Pursuing(k); case _=>true}
+    !publishChild(requested,screened,solutionPassed,false)
+    ```
+
+29. **제출 직후 다음 단계와 부모 복귀를 화면에서 확인한다.** `Coach.update`는 제출 응답의 `nextProblem`·`learningStatus`를 프레임에 싣는다(`submissionPreservesWorkspace`). 그래서 피드백이 실패해도 통과한 제출 뒤에 ‘다음’이 보인다. 다음 문제가 스택 맨 위의 부모면 `nextMsg`는 `Back()`을 내어 부모를 떠난 그대로(미제출 초안 포함) 되살린다(`nextReturnsToTheParentAsLeft`). 아니면 그 문제를 연다(`nextLoadsAnotherProblem`). [submission.test.mjs](test/submission.test.mjs)는 모나드 문제의 임시 복사본과 가짜 채점기로 피드백 실패 중에도 나타나는 ‘다음’, 마지막 조건의 ‘목표 달성’, 하위 문제 통과 뒤 부모 복귀를 검사한다. 실제 학습자의 답안·로그는 쓰지 않는다. 실제 제공자 호출은 하지 않았다.
+
+30. **채점 결과 표시·같은 문제 응답·복습 알림 — 공유 Scala 전이 증명과 경계 검사.** `Frame`의 `verdict`·`grade`는 제출 응답에서만 갱신되고 피드백·채팅·예제·같은 문제 응답은 보존한다(`Coach.update` 사후조건). `sameProblemReplyIsNotDescent`는 하위 문제 요청이 같은 경로로 끝나면 부모·초안·저장본이 그대로이고 대화만 갱신됨을, `otherProblemReplyDescends`는 다른 경로면 이전처럼 내려감을 증명한다. 변이 `submission-drops-grading`과 `fact-reply-descends`는 반례로 거부돼야 한다. 표시·복습 알림은 DOM 경계다. [grading.test.mjs](test/grading.test.mjs)는 서버 응답(`verdict`·`grade`·같은 경로 하위 문제 응답·`review`)을 가로채 대체한다. 서버 쪽 실행 채점은 실제로 확인한 것이 아니다.
+
+    ```scala
+    case w: Waiting if w.kind==Chat() || w.kind==Example() || (w.kind==Child() && result.path==m.frame.path)=>t.model.frame.verdict==m.frame.verdict && t.model.parents==m.parents
+    ```
+
+31. **서버의 결정 규칙 — 실제 Scala `Server`를 증명하고 JS는 사실 추출과 효과만 맡는다.** [Server.scala](shared/Server.scala), [ServerLaws.scala](verification/ServerLaws.scala). `coach/grade.mjs`·`coach/http.mjs`는 텍스트에서 불리언·정수 사실을 뽑고, 규칙의 결정대로 파일·로그를 쓴다. 규칙은 `build.mjs`가 `coach/verified.mjs`로 내보낸다(생성물, 얇은 [파사드](server/Exports.scala)). 증명한 법칙: 실패는 근거(FAIL 줄·짧은 요약·`answer.scala` 컴파일 오류·검증 문제의 테스트 파일 오류)가 있을 때만이고 그 근거는 숨겨지지 않는다. 통과는 종료 0·FAIL 없음·일관된 요약일 때만이다. Python은 컴파일 오류 사실만으로 실패하지 않는다. 판정 못 한 실행은 아무것도 쓰지 않는다. 남의 리뷰 파일은 쓰거나 다시 채점하지 않으며 로그 줄도 없다. `reviewed` 줄은 답마다 최대 한 번이다. 리뷰 파일은 비어 있고 통과·실패가 났을 때만 쓴다. 모호한 테스트 파일·제안 문제는 채점하지 않는다. 새 제출만 답 파일을 쓰고 반복·같은 ID 재시도는 쓰지 않으며 충돌은 아무것도 쓰지 않는다. `answered`는 한 번만이다. 사실 응답은 하위 문제가 없고 사실이 있을 때만이다. 위 규칙의 예제 표·분기별 HTTP 사례는 법칙으로 대체해 줄였다(`coach/test/` 보고 참조). 텍스트 해석(줄 인식·들여쓰기·마지막 요약·ANSI·`[error]`·머리말 키), 파사드의 JS 형태, 효과 종류별 HTTP 검사(리뷰 파일+로그, 기록 없음, 기존 리뷰 보존, 반복 무기록, 사실 보관)는 미검증이라 남겼다. 증명은 입력 사실이 맞다는 것까지 보장하지 않는다.
+
+    ```scala
+    // 근거 없는 실패 금지 / failure needs evidence
+    case Fail(_)=>f.failLines>0 || (f.hasSummary && f.passed<f.total) || (f.isScala && !f.exitZero && f.errAnswer) || (f.isScala && !f.exitZero && f.verified && f.errTests)
+    // 로그 한 줄 / one log line
+    !record(review,logged,hasTests,run).appendLog || !logged
+    ```
+
+32. **코치의 모델·추론 강도 — 서버 수용 규칙과 화면 전달을 증명한다.** [Server.scala](shared/Server.scala) `acceptsAgent`, [Coach.scala](shared/Coach.scala) `Agent`·`AgentChoice`, [ServerLaws.scala](verification/ServerLaws.scala), [CoachLaws.scala](verification/CoachLaws.scala). [agents.mjs](../coach/agents.mjs)가 CLI 파일·`agy models`에서 목록을 찾고(필드만 읽음) `http.mjs`가 요청을 카탈로그에 대어 불리언 사실로 바꾼다. 증명한 법칙: 모르는 제공자는 받지 않는다(`anUnknownProviderIsNeverAccepted`). 받은 모델은 목록에 있다(`anAcceptedModelIsListed`). 받은 강도는 그 목록의 모델이 지원한다(`anAcceptedEffortBelongsToAListedModelThatSupportsIt`). CLI 기본값과 목록의 선택은 받는다(`theCliDefaultIsAlwaysAccepted`, `aListedChoiceIsAccepted`). 화면: 선택은 요청 중이 아닐 때만 바뀌고 알려진 제공자만 받는다(`agentChangesOnlyWhenIdle`, `anUnknownAgentIsIgnored`, `agentChoiceIsKept`). 모든 요청과 제출 뒤 피드백 요청은 고른 제공자·모델·강도를 그대로 싣는다(`everyRequestCarriesTheChosenAgent`, `feedbackCarriesTheChosenAgent`, `effectValid`). 모델을 바꾸면 지원하는 강도는 유지, 아니면 권장 모델에서만 권장 강도, 그 밖에는 기본값이다(`aSupportedEffortIsKept`, `theRecommendedEffortFollowsOnlyTheRecommendedModel`, `anUnsupportedEffortOnAnotherModelFallsBackToTheDefault`). 변이 12개(전체 55개)가 각각 반례로 거부된다(`agent-*`, `feedback-forgets-the-chosen-model`, `model-change-*`, `recommended-effort-for-any-model`). 미검증으로 남긴 것: 파일·`agy` 프로세스 읽기와 파서, 카탈로그 캐시, 사실 추출(목록 조회), argv 구성과 id 재검사([agents.test.mjs](../coach/test/agents.test.mjs), [boundary.test.mjs](../coach/test/boundary.test.mjs)), 효과별 HTTP 검사, 선택 상자·`localStorage`·언어 전환([agent.test.mjs](test/agent.test.mjs)).

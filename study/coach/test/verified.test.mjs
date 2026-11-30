@@ -1,0 +1,50 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { gradeVerdict, needsRun, reviewPlan, chooseTests, submitPlan, replyRoute, learningStanding, publishesChild, acceptsAgent } from '../verified.mjs';
+
+// The decisions are proved in frontend/shared/Server.scala (laws in frontend/verification/ServerLaws.scala). These checks cover only
+// the generated facade: plain JS values in, the expected JS shape out, once per outcome kind. They do not restate the rules.
+const run = { exitZero: true, passLines: 0, failLines: 0, hasSummary: false, passed: '0', total: '0', isScala: true, errAnswer: false, errTests: false, verified: false };
+test('gradeVerdict: pass, fail and unavailable carry counts or null and a reason code', () => {
+  assert.deepEqual({ ...gradeVerdict({ ...run, passLines: 2, hasSummary: true, passed: '2', total: '2' }) }, { verdict: 'pass', passed: 2, total: 2, reason: '' });
+  assert.deepEqual({ ...gradeVerdict({ ...run, passLines: 1, failLines: 1 }) }, { verdict: 'fail', passed: 1, total: 2, reason: '' });
+  assert.deepEqual({ ...gradeVerdict(run) }, { verdict: 'pass', passed: null, total: null, reason: '' });
+  assert.deepEqual({ ...gradeVerdict({ ...run, exitZero: false, errAnswer: true }) }, { verdict: 'fail', passed: null, total: null, reason: '' });
+  assert.deepEqual({ ...gradeVerdict({ ...run, hasSummary: true, passed: '3', total: '2' }) }, { verdict: 'unavailable', passed: null, total: null, reason: 'inconsistent' });
+  assert.deepEqual({ ...gradeVerdict({ ...run, exitZero: false }) }, { verdict: 'unavailable', passed: null, total: null, reason: 'no-results' });
+  assert.equal(gradeVerdict({ ...run, hasSummary: true, passed: '99999999999999999999', total: '99999999999999999999' }).passed, 1e20);
+});
+test('reviewPlan and needsRun: every show kind, and unknown words are refused rather than guessed', () => {
+  const plan = (review, logged, hasTests, outcome) => ({ ...reviewPlan({ review, logged, hasTests, run: outcome }) });
+  assert.deepEqual(plan('none', false, true, 'pass'), { writeReview: true, appendLog: true, show: 'outcome' });
+  assert.deepEqual(plan('none', false, true, 'unavailable'), { writeReview: false, appendLog: false, show: 'unavailable' });
+  assert.deepEqual(plan('none', false, false, 'not-run'), { writeReview: false, appendLog: false, show: 'nothing' });
+  assert.deepEqual(plan('own', false, false, 'not-run'), { writeReview: false, appendLog: true, show: 'existing' });
+  assert.deepEqual(plan('foreign', false, true, 'fail'), { writeReview: false, appendLog: false, show: 'existing' });
+  assert.deepEqual([needsRun('none', true), needsRun('none', false), needsRun('foreign', true), needsRun('own-other', true)], [true, false, false, false]);
+  assert.throws(() => reviewPlan({ review: 'mine', logged: false, hasTests: true, run: 'pass' }), /unknown review state/);
+  assert.throws(() => reviewPlan({ review: 'none', logged: false, hasTests: true, run: 'passed' }), /unknown run outcome/);
+});
+test('chooseTests, submitPlan and replyRoute: one call per outcome kind', () => {
+  const files = { scalaFile: true, pythonFile: false, keyScala: false, keyPython: false, proposal: false };
+  assert.deepEqual([chooseTests(files), chooseTests({ ...files, scalaFile: false, pythonFile: true }), chooseTests({ ...files, proposal: true })], ['scala', 'python', 'none']);
+  const same = { sameId: false, sameBody: false, latestSame: false, unchanged: true, logged: false };
+  assert.deepEqual({ ...submitPlan(same) }, { conflict: false, writeFile: true, appendAnswered: true, repeated: false });
+  assert.deepEqual({ ...submitPlan({ ...same, latestSame: true }) }, { conflict: false, writeFile: false, appendAnswered: false, repeated: true });
+  assert.deepEqual({ ...submitPlan({ ...same, sameId: true, sameBody: true }) }, { conflict: false, writeFile: false, appendAnswered: true, repeated: false });
+  assert.deepEqual({ ...submitPlan({ ...same, sameId: true }) }, { conflict: true, writeFile: false, appendAnswered: false, repeated: false });
+  assert.deepEqual([replyRoute({ hasSubproblem: true, hasFact: true }), replyRoute({ hasSubproblem: false, hasFact: true }), replyRoute({ hasSubproblem: false, hasFact: false })], ['descend', 'fact', 'reject']);
+});
+test('learningStanding and publishesChild: one call per outcome kind, shapes only', () => {
+  const at = (met, passed, child = false, proposal = false) => ({ ...learningStanding({ met, passed, child, proposal }) });
+  assert.deepEqual(at([], true), { status: '', move: 'stay', index: -1 });
+  assert.deepEqual(at([true, false, false], true), { status: 'in_progress', move: 'advance', index: 1 });
+  assert.deepEqual(at([true, true], true), { status: 'mastered', move: 'done', index: -1 });
+  assert.deepEqual(at([true, false], true, true), { status: 'in_progress', move: 'return', index: -1 });
+  assert.deepEqual(at([false], false), { status: 'in_progress', move: 'stay', index: -1 });
+  assert.deepEqual([publishesChild({ requested: true, screened: true, solutionPassed: true, stubFailed: true }), publishesChild({ requested: true, screened: true, solutionPassed: true, stubFailed: false })], [true, false]);
+});
+test('acceptsAgent: plain booleans in, one boolean out', () => {
+  const given = { providerKnown: true, modelGiven: true, modelListed: true, effortGiven: true, effortSupported: true };
+  assert.deepEqual([acceptsAgent(given), acceptsAgent({ ...given, effortSupported: false }), acceptsAgent({ ...given, providerKnown: false })], [true, false, false]);
+});

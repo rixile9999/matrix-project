@@ -6,13 +6,14 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {startDrill} from '../../drill/index.mjs';
 import {createCoachHandler} from '../../coach/http.mjs';
+import {agents} from '../../coach/test/agents-fixture.mjs';
 
 test('rendered Markdown and automatic note/Notion flow preserve sources and reject active content',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'study-render-notes-'));mkdirSync(join(dir,'sample'));
  const md='---\nid: p001\n---\n# Shared title\n\n## English\nA **claim** with `code` and $x^2$.\n\n## Cases\n- First\n- Second\n\n```scala\nval x = 1 // $not_math$\n```\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n<script>window.pwned=true</script>\n\n[bad](javascript:alert(1))\n\n![external](https://example.invalid/tracker.png)\n\n## 한국어\n**명제**와 `코드`.\n\n## 경우\n- 첫째\n- 둘째\n';
  writeFileSync(join(dir,'sample/p001.md'),md);writeFileSync(join(dir,'log.jsonl'),'');writeFileSync(join(dir,'.env.local'),'NOTION_TOKEN=test\nNOTION_PARENT_PAGE_ID=test');
  let synced='';let syncs=0;
- const handler=createCoachHandler(dir,{ask:async()=>({message:'Review this draft',markdown:'## 물은 것\n- **미해결 질문**은 무엇인가?'}),notes:{sync:{syncNote:async(_path,content)=>{synced=content;syncs++;return {url:'https://www.notion.so/test-note'};}}}});
+ const handler=createCoachHandler(dir,{agents,ask:async()=>({message:'Review this draft',markdown:'## 물은 것\n- **미해결 질문**은 무엇인가?'}),notes:{sync:{syncNote:async(_path,content)=>{synced=content;syncs++;return {url:'https://www.notion.so/test-note'};}}}});
  const server=await startDrill({sets:[],logPath:join(dir,'log.jsonl'),answersDir:join(dir,'recall'),port:0,extraRoute:handler});const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',headless:true});
  try{
   const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));

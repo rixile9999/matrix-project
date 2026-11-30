@@ -1,5 +1,6 @@
 package study
 import Coach.*
+import AgentChoice.*
 object CoachLaws {
   def staleReply(m: Model, ticket: BigInt, frame: Frame, text: String): Boolean = {
     require(valid(m) && !accepts(m,ticket))
@@ -57,9 +58,83 @@ object CoachLaws {
     require(valid(m) && accepts(m,ticket) && (m.pending match {case w:Waiting=>w.kind==Submit();case _=>false}))
     val next=update(m,Completed(ticket,result,message)).model
     m.pending match {
-      case w:Waiting=>next.frame==m.frame.copy(saved=w.frame.draft) && next.parents==m.parents
+      case w:Waiting=>next.frame==m.frame.copy(saved=w.frame.draft,submission=result.submission,verdict=result.verdict,grade=result.grade,nextProblem=result.nextProblem,learningStatus=result.learningStatus) && next.parents==m.parents
       case _=>false
     }
+  }.ensuring((r: Boolean)=>r)
+  def submissionRequestsFeedback(m: Model, ticket: BigInt, result: Frame, message: String): Boolean={
+    require(valid(m) && accepts(m,ticket) && result.submission!="" && (m.pending match {case w:Waiting=>w.kind==Submit();case _=>false}))
+    update(m,Completed(ticket,result,message)).effect match {
+      case Request(w)=>w.kind==Feedback() && w.frame.submission==result.submission
+      case _=>false
+    }
+  }.ensuring((r:Boolean)=>r)
+  def feedbackPreservesEdits(m: Model, ticket: BigInt, result: Frame, message: String): Boolean={
+    require(valid(m) && accepts(m,ticket) && (m.pending match {case w:Waiting=>w.kind==Feedback();case _=>false}))
+    val next=update(m,Completed(ticket,result,message)).model
+    next.frame==m.frame.copy(dialogue=result.dialogue,nextProblem=result.nextProblem,learningStatus=result.learningStatus) && next.parents==m.parents
+  }.ensuring((r:Boolean)=>r)
+  def sameProblemReplyIsNotDescent(m: Model, ticket: BigInt, result: Frame, message: String): Boolean={
+    require(valid(m) && accepts(m,ticket) && result.path==m.frame.path && (m.pending match {case w:Waiting=>w.kind==Child();case _=>false}))
+    val t=update(m,Completed(ticket,result,message))
+    t.effect==None() && t.model.parents==m.parents && t.model.frame.path==m.frame.path && t.model.frame.draft==m.frame.draft &&
+      t.model.frame.saved==m.frame.saved && t.model.frame.dialogue==result.dialogue
+  }.ensuring((r:Boolean)=>r)
+  def otherProblemReplyDescends(m: Model, ticket: BigInt, result: Frame, message: String): Boolean={
+    require(valid(m) && accepts(m,ticket) && result.path!=m.frame.path && (m.pending match {case w:Waiting=>w.kind==Child();case _=>false}))
+    val t=update(m,Completed(ticket,result,message))
+    t.model.frame==result && (t.model.parents match {case Parent(_,tail)=>tail==m.parents;case _=>false})
+  }.ensuring((r:Boolean)=>r)
+  def nextReturnsToTheParentAsLeft(m: Model, parent: Frame, tail: Stack): Boolean = {
+    require(valid(m) && m.parents==Parent(parent,tail) && returnsToParent(m) && nextEnabled(m))
+    val t=update(m,nextMsg(m))
+    t.model.frame==parent && t.model.parents==tail && t.effect==None()
+  }.ensuring((r: Boolean)=>r)
+  def nextLoadsAnotherProblem(m: Model): Boolean = {
+    require(valid(m) && !returnsToParent(m) && nextEnabled(m))
+    update(m,nextMsg(m)).effect match {
+      case Request(w)=>w.kind==Load() && w.target==m.frame.nextProblem
+      case _=>false
+    }
+  }.ensuring((r: Boolean)=>r)
+  def agentChoiceIsKept(m: Model, name: String, model: String, effort: String): Boolean = {
+    require(valid(m) && ready(m) && (name=="codex" || name=="claude" || name=="qwen" || name=="agy"))
+    val t=update(m,Agent(name,model,effort))
+    t.model==m.copy(provider=name,model=model,effort=effort) && t.effect==None()
+  }.ensuring((r: Boolean)=>r)
+  def agentChangesOnlyWhenIdle(m: Model, name: String, model: String, effort: String): Boolean = {
+    require(valid(m) && !ready(m))
+    update(m,Agent(name,model,effort))==Transition(m,None())
+  }.ensuring((r: Boolean)=>r)
+  def anUnknownAgentIsIgnored(m: Model, name: String, model: String, effort: String): Boolean = {
+    require(valid(m) && name!="codex" && name!="claude" && name!="qwen" && name!="agy")
+    update(m,Agent(name,model,effort))==Transition(m,None())
+  }.ensuring((r: Boolean)=>r)
+  def everyRequestCarriesTheChosenAgent(m: Model, kind: Kind, target: String): Boolean = {
+    require(valid(m))
+    update(m,Start(kind,target)).effect match {
+      case Request(w)=>w.provider==m.provider && w.model==m.model && w.effort==m.effort
+      case _=>true
+    }
+  }.ensuring((r: Boolean)=>r)
+  def feedbackCarriesTheChosenAgent(m: Model, ticket: BigInt, result: Frame, message: String): Boolean={
+    require(valid(m) && accepts(m,ticket) && result.submission!="" && (m.pending match {case w:Waiting=>w.kind==Submit();case _=>false}))
+    update(m,Completed(ticket,result,message)).effect match {
+      case Request(w)=>w.provider==m.provider && w.model==m.model && w.effort==m.effort
+      case _=>false
+    }
+  }.ensuring((r:Boolean)=>r)
+  def aSupportedEffortIsKept(recommendedModel: Boolean): Boolean = {
+    afterModelChange(true,recommendedModel)==KeepEffort()
+  }.ensuring((r: Boolean)=>r)
+  def theRecommendedEffortFollowsOnlyTheRecommendedModel(supported: Boolean, recommendedModel: Boolean): Boolean = {
+    afterModelChange(supported,recommendedModel) match {
+      case RecommendedEffort()=>recommendedModel && !supported
+      case _=>true
+    }
+  }.ensuring((r: Boolean)=>r)
+  def anUnsupportedEffortOnAnotherModelFallsBackToTheDefault(): Boolean = {
+    afterModelChange(false,false)==DefaultEffort()
   }.ensuring((r: Boolean)=>r)
   def waitingDoesNotConsumeSolvingTime(c: Work.Clock, now: BigInt): Boolean = {
     require(Work.valid(c) && now>=0 && c.mode!=Work.Working())

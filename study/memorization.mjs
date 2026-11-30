@@ -1,6 +1,9 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { replay, replayEach } from '../app/src/lib/core/memo-sched.ts';
 import { gradeFromChecklist } from '../app/src/lib/core/memo.ts';
 import { addDays, drilledEvents } from './drill/core/schedule.mjs';
+import { buildSession } from './drill/core/plan.mjs';
+import { defaultPolicy } from './drill/core/policy.mjs';
 
 const AGAIN = 1, GOOD = 3;
 const CARVED_INTERVAL_DAYS = 35;
@@ -46,4 +49,19 @@ export function nextNoteReview(note, recalls) {
 	}
 	const memory = replay([...reviews.values()]);
 	return memory ? dueDay(memory) : addDays(note, 1);
+}
+
+// Dates of notes/YYYY-MM-DD.md whose next recall is today or earlier (same rule as STATS.md "노트 복습").
+export function dueNotes({ notesDir, events, today }) {
+	if (!existsSync(notesDir)) return [];
+	const recalls = new Map();
+	for (const e of events) if (e.event === 'recalled' && e.note) recalls.set(e.note, [...(recalls.get(e.note) ?? []), e]);
+	return readdirSync(notesDir).flatMap((name) => /^(\d{4}-\d{2}-\d{2})\.md$/.exec(name)?.[1] ?? [])
+		.filter((note) => nextNoteReview(note, recalls.get(note) ?? []) <= today).sort();
+}
+
+// What today's review holds: cards a drill session would ask (due + today's new) and due note dates. `sets` are parsed card sets.
+export function reviewDue({ sets, events, notesDir, today, policy = defaultPolicy }) {
+	const cards = buildSession({ sets, events, today, policy, schedule: studyCardStates }).cards.length;
+	return { cards, notes: dueNotes({ notesDir, events, today }) };
 }

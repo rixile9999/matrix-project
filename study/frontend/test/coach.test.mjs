@@ -6,11 +6,17 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {startDrill} from '../../drill/index.mjs';
 import {createCoachHandler} from '../../coach/http.mjs';
+import {agents} from '../../coach/test/agents-fixture.mjs';
+
+// Each smaller problem is verified by a simulated toolchain: the stub fails, the reference passes, other answers pass their own tests.
+const SOLUTION='def count(xs: List[Int]): Int = xs.length';
+const SUB={title:'Smaller question',prompt:'What happens with no items?',signature:'def count(xs: List[Int]): Int',setup:'',cases:[{call:'count(Nil)',expect:'0'},{call:'count(List(1))',expect:'1'}],solution:SOLUTION};
+const run=async(command,args,options)=>readFileSync(join(options.cwd,'answer.scala'),'utf8').includes('???')?{code:0,output:'FAIL  a\nFAIL  b\n0/2\n'}:{code:0,output:'PASS  a\nPASS  b\n2/2\n'};
 
 test('Scala coach UI: real HTTP/Markdown, chat isolation, nested questions, provider choice, indentation and immutable submission',async()=>{
- const dir=mkdtempSync(join(tmpdir(),'coach-browser-'));mkdirSync(join(dir,'scala'));writeFileSync(join(dir,'scala/p001.md'),'# Sample / 예시\nExplain a claim.');writeFileSync(join(dir,'log.jsonl'),'');
+ const dir=mkdtempSync(join(tmpdir(),'coach-browser-'));mkdirSync(join(dir,'scala'));writeFileSync(join(dir,'scala/p001.md'),'# Sample / 예시\nExplain a claim.');writeFileSync(join(dir,'scala/p001.tests.scala'),'// root tests');writeFileSync(join(dir,'log.jsonl'),'');
  const calls=[];
- const handler=createCoachHandler(dir,{ask:async request=>{calls.push(request);await new Promise(r=>setTimeout(r,120));return {message:request.message==='Render this?'?'**Newest reply**\n\n- Check `None`\n\n```md\n## 2026-11-30T00:00:00.000Z · codex · chat\n### Coach\nLiteral heading\n```\n\n<script>window.coachUnsafe=true</script>\n\n[unsafe](javascript:alert(1))':'Consider the empty input.',subproblem:{title:'Smaller question',prompt:'What happens with no items?'}};}});
+ const handler=createCoachHandler(dir,{agents,ask:async request=>{calls.push(request);await new Promise(r=>setTimeout(r,120));return {message:request.message==='Render this?'?'**Newest reply**\n\n- Check `None`\n\n```md\n## 2026-11-30T00:00:00.000Z · codex · chat\n### Coach\nLiteral heading\n```\n\n<script>window.coachUnsafe=true</script>\n\n[unsafe](javascript:alert(1))':'Consider the empty input.',subproblem:SUB};},grader:{run}});
  const server=await startDrill({sets:[],logPath:join(dir,'log.jsonl'),answersDir:join(dir,'recall'),port:0,extraRoute:handler});
  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',headless:true});
  try{
@@ -68,15 +74,15 @@ test('Scala coach UI: real HTTP/Markdown, chat isolation, nested questions, prov
   await page.getByRole('button',{name:'한국어',exact:true}).click();await page.getByRole('button',{name:'English',exact:true}).click();
   assert.ok(Math.abs((await dialogue.boundingBox()).width-resized.width)<2);
   const history=readFileSync(join(dir,'scala/p001.chat.md'),'utf8');assert.ok(history.includes('Why this?')&&history.includes('Render this?')&&history.includes('Consider the empty input.'));
-  await page.locator('#coach-child').click();await page.waitForFunction(()=>document.querySelector('#coach-problem').value==='scala/p001.1.proposal.md');
+  await page.locator('#coach-child').click();await page.waitForFunction(()=>document.querySelector('#coach-problem').value==='scala/p001.1.md');
   assert.equal(await page.locator('#coach-submit').isDisabled(),true);
   await draft.fill('child draft');assert.equal(await page.locator('#coach-submit').isDisabled(),false);
   await page.locator('#coach-submit').click();await page.waitForFunction(()=>document.querySelector('#coach-notice').textContent.includes('Submitted'));
-  assert.ok(readFileSync(join(dir,'scala/p001.1.proposal.answer.md'),'utf8').endsWith('child draft'));
+  assert.ok(readFileSync(join(dir,'scala/p001.1.answer.md'),'utf8').endsWith('child draft'));
   await page.locator('#coach-example').click();await page.waitForFunction(()=>document.querySelector('#coach-notice').textContent.includes('Example saved'));
-  assert.ok(readFileSync(join(dir,'scala/p001.1.proposal.example.md'),'utf8').includes('Consider the empty input.'));
+  assert.ok(readFileSync(join(dir,'scala/p001.1.example.md'),'utf8').includes('Consider the empty input.'));
   assert.equal(await draft.inputValue(),'child draft');
-  await page.locator('#coach-child').click();await page.waitForFunction(()=>document.querySelector('#coach-problem').value==='scala/p001.1.1.proposal.md');
+  await page.locator('#coach-child').click();await page.waitForFunction(()=>document.querySelector('#coach-problem').value==='scala/p001.1.1.md');
   await page.locator('#coach-back').click();assert.equal(await draft.inputValue(),'child draft');
   await page.locator('#coach-back').click();assert.equal(await draft.inputValue(),'original answer');assert.equal((await page.locator('#coach-dialogue').textContent()).includes('Why this?'),false);assert.ok((await dialogue.textContent()).includes('Newest reply'));
   writeFileSync(join(dir,'scala/p001.draft.md'),'terminal edit');await draft.fill('web edit');

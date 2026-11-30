@@ -3,8 +3,9 @@ package study
 /** The problem workspace owns a separate, pure TEA state; it never mutates recall state. */
 object Coach {
   case class Frame(path: String, problem: String, draft: String, saved: String, version: String,
-                   dialogue: String, question: String, selection: String, proposal: Boolean)
-  val empty = Frame("","","","","","","","",false)
+                   dialogue: String, question: String, selection: String, proposal: Boolean, submission: String,
+                   nextProblem: String, learningStatus: String, verdict: String, grade: String)
+  val empty = Frame("","","","","","","","",false,"","","","","")
   case class Note(path: String, markdown: String, saved: String, version: String, url: String, status: String, error: String, pending: String)
   val emptyNote=Note("","","","","","idle","","")
   sealed abstract class Stack
@@ -16,6 +17,7 @@ object Coach {
   case class Example() extends Kind
   case class Save() extends Kind
   case class Submit() extends Kind
+  case class Feedback() extends Kind
   case class Load() extends Kind
   case class ReadNote() extends Kind
   case class FinishStudy() extends Kind
@@ -24,9 +26,9 @@ object Coach {
   def noteKind(k: Kind): Boolean=k==ReadNote() || k==FinishStudy() || k==SaveNote() || k==RetryNotes()
   sealed abstract class Pending
   case class Idle() extends Pending
-  case class Waiting(ticket: BigInt, kind: Kind, frame: Frame, provider: String, target: String, note: Note) extends Pending
-  case class Model(frame: Frame, parents: Stack, provider: String, serial: BigInt, pending: Pending, notice: String, note: Note)
-  def initial: Model = Model(empty,Root(),"codex",0,Idle(),"",emptyNote)
+  case class Waiting(ticket: BigInt, kind: Kind, frame: Frame, provider: String, model: String, effort: String, target: String, note: Note) extends Pending
+  case class Model(frame: Frame, parents: Stack, provider: String, model: String, effort: String, serial: BigInt, pending: Pending, notice: String, note: Note)
+  def initial: Model = Model(empty,Root(),"codex","","",0,Idle(),"",emptyNote)
   def valid(m: Model): Boolean = m.serial>=0 && (m.pending match {
     case Idle()=>true
     case w: Waiting=>w.ticket==m.serial && w.frame.path==m.frame.path
@@ -46,13 +48,22 @@ object Coach {
     case Load()=> !dirty(m) && m.frame.question==""
     case Chat()=>m.frame.path!="" && m.frame.question!=""
     case Submit()=>m.frame.path!="" && m.frame.draft!=""
+    case Feedback()=>m.frame.path!="" && m.frame.submission!=""
     case _=>m.frame.path!=""
   })
+  /** "Next" returns to the parent the learner came from as it was left; any other problem is loaded. */
+  def returnsToParent(m: Model): Boolean = m.parents match {
+    case Parent(p,_)=>p.path==m.frame.nextProblem
+    case _=>false
+  }
+  def nextEnabled(m: Model): Boolean =
+    if(returnsToParent(m))ready(m) && !dirty(m) && m.frame.question==""
+    else enabled(m,Load()) && !stackUnsaved(m.parents)
   sealed abstract class Msg
   case class Edit(text: String) extends Msg
   case class Question(text: String) extends Msg
   case class Attach(text: String) extends Msg
-  case class Provider(name: String) extends Msg
+  case class Agent(name: String, model: String, effort: String) extends Msg
   case class Start(kind: Kind, target: String) extends Msg
   case class Completed(ticket: BigInt, frame: Frame, message: String) extends Msg
   case class Failed(ticket: BigInt, message: String) extends Msg
@@ -63,6 +74,7 @@ object Coach {
   case class ObservedNote(ticket: BigInt, note: Note) extends Msg
   case class DiscardNote() extends Msg
   case class NoteCompleted(ticket: BigInt, note: Note, message: String) extends Msg
+  def nextMsg(m: Model): Msg = if(returnsToParent(m))Back() else Start(Load(),m.frame.nextProblem)
   sealed abstract class Effect
   case class None() extends Effect
   case class Request(waiting: Waiting) extends Effect
@@ -73,7 +85,7 @@ object Coach {
     case _=>false
   }
   def effectValid(t: Transition): Boolean = t.effect match {
-    case Request(w)=>t.model.pending==w && w.ticket==t.model.serial && w.frame==t.model.frame && w.provider==t.model.provider && w.note==t.model.note
+    case Request(w)=>t.model.pending==w && w.ticket==t.model.serial && w.frame==t.model.frame && w.provider==t.model.provider && w.model==t.model.model && w.effort==t.model.effort && w.note==t.model.note
     case _=>true
   }
   def update(m: Model, msg: Msg): Transition = {
@@ -92,21 +104,27 @@ object Coach {
       case Edit(text) if !loading(m)=>Transition(m.copy(frame=f.copy(draft=text)),None())
       case Question(text) if !loading(m)=>Transition(m.copy(frame=f.copy(question=text)),None())
       case Attach(text)=>Transition(m.copy(frame=f.copy(selection=text)),None())
-      case Provider(name) if ready(m) && (name=="codex" || name=="claude" || name=="qwen" || name=="agy")=>Transition(m.copy(provider=name),None())
+      case Agent(name,model,effort) if ready(m) && (name=="codex" || name=="claude" || name=="qwen" || name=="agy")=>Transition(m.copy(provider=name,model=model,effort=effort),None())
       case Reload() if ready(m) && f.path!=""=>
-        val w=Waiting(m.serial+1,Load(),f,m.provider,f.path,m.note)
+        val w=Waiting(m.serial+1,Load(),f,m.provider,m.model,m.effort,f.path,m.note)
         Transition(m.copy(serial=m.serial+1,pending=w,notice=""),Request(w))
       case Start(k,target) if enabled(m,k) && !(k==Load() && target!=f.path && stackUnsaved(m.parents))=>
-        val w=Waiting(m.serial+1,k,f,m.provider,target,m.note)
+        val w=Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,m.note)
         Transition(m.copy(serial=m.serial+1,pending=w,notice=""),Request(w))
       case Completed(ticket,result,message) if accepts(m,ticket)=>m.pending match {
         case w: Waiting if !noteKind(w.kind)=>
           val base=m.copy(pending=Idle(),notice=message)
           w.kind match {
             case Load()=>Transition(base.copy(frame=result,parents=if(w.target==f.path)m.parents else Root()),None())
-            case Child()=>Transition(base.copy(frame=result,parents=Parent(f.copy(question=if(f.question==w.frame.question)""else f.question),m.parents)),None())
+            case Child() if result.path!=f.path=>Transition(base.copy(frame=result,parents=Parent(f.copy(question=if(f.question==w.frame.question)""else f.question),m.parents)),None())
             case Save()=>Transition(base.copy(frame=f.copy(saved=w.frame.draft,version=result.version)),None())
-            case Submit()=>Transition(base.copy(frame=f.copy(saved=w.frame.draft)),None())
+            case Submit()=>
+              val next=base.copy(frame=f.copy(saved=w.frame.draft,submission=result.submission,verdict=result.verdict,grade=result.grade,nextProblem=result.nextProblem,learningStatus=result.learningStatus))
+              if(result.submission=="")Transition(next,None())else {
+                val feedback=Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"",m.note)
+                Transition(next.copy(serial=feedback.ticket,pending=feedback),Request(feedback))
+              }
+            case Feedback()=>Transition(base.copy(frame=f.copy(dialogue=result.dialogue,nextProblem=result.nextProblem,learningStatus=result.learningStatus)),None())
             case _=>Transition(base.copy(frame=f.copy(dialogue=result.dialogue,
               question=if(f.question==w.frame.question)""else f.question,
               selection=if(f.selection==w.frame.selection)""else f.selection)),None())
@@ -126,12 +144,24 @@ object Coach {
     case Completed(ticket,_,_) if !accepts(m,ticket)=>t==Transition(m,None())
     case Failed(ticket,_) if !accepts(m,ticket)=>t==Transition(m,None())
     case Start(_,_) if !ready(m)=>t==Transition(m,None())
-    case Completed(ticket,_,_)=>m.pending match {
-      case w: Waiting if w.kind==Chat() || w.kind==Example()=>t.model.frame.draft==m.frame.draft && t.model.frame.saved==m.frame.saved && t.model.parents==m.parents
+    case Completed(ticket,result,_)=>m.pending match {
+      case w: Waiting if w.kind==Chat() || w.kind==Example() || (w.kind==Child() && result.path==m.frame.path)=>t.model.frame.draft==m.frame.draft && t.model.frame.saved==m.frame.saved && t.model.parents==m.parents &&
+        t.model.frame.submission==m.frame.submission && t.model.frame.verdict==m.frame.verdict && t.model.frame.grade==m.frame.grade
       case _=>true
     }
     case _=>true
   }))
+}
+
+/** Which reasoning effort follows a change of model. The catalogue is the server's; the screen reads facts from it and applies this. */
+object AgentChoice {
+  sealed abstract class Effort
+  case class KeepEffort() extends Effort
+  case class RecommendedEffort() extends Effort
+  case class DefaultEffort() extends Effort
+  /** `supported`: the new model supports the current effort (or none is set). `recommendedModel`: the new model is the recommended one. */
+  def afterModelChange(supported: Boolean, recommendedModel: Boolean): Effort =
+    if(supported)KeepEffort() else if(recommendedModel)RecommendedEffort() else DefaultEffort()
 }
 
 /** Time accounting policy; clock readings and persistence remain boundary operations. */

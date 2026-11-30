@@ -119,6 +119,7 @@ button:disabled { opacity: .35; cursor: default; }
 .coach-header,.coach-toolbar,.coach-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .coach-header{padding:16px 0 24px;border-bottom:1px solid var(--faint)}
 .coach-header .brand{font-size:26px;margin-right:18px}.coach-header a,.language-nav a{color:var(--warm);text-decoration:none;margin-right:16px}
+.coach-agent{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.coach-agent select{flex:1 1 130px;min-width:0}
 .coach-toolbar{padding:20px 0}.coach-workspace select{font:inherit;background:#15161c;color:var(--ink);border:1px solid var(--faint);padding:10px;border-radius:8px;max-width:100%}
 .coach-columns{display:grid;grid-template-columns:minmax(0,var(--work-share,0.6fr)) 10px minmax(0,var(--coach-share,0.4fr));border:1px solid var(--faint);border-radius:16px;overflow:hidden}
 .coach-divider{cursor:col-resize;touch-action:none;background:var(--faint);position:relative}
@@ -136,6 +137,12 @@ button:disabled { opacity: .35; cursor: default; }
 #coach-send,#coach-submit{background:var(--warm);color:var(--bg)}
 .coach-dialogue{resize:both;overflow:auto;width:100%;max-width:100%;min-width:160px;min-height:160px;height:300px;margin:20px 0 8px;padding:14px;border:1px solid var(--faint);border-radius:8px;font-family:var(--sans);font-size:16px;line-height:1.7}
 .coach-workspace blockquote{margin:12px 0;padding:12px;border-left:2px solid var(--warm);white-space:pre-wrap;overflow-wrap:anywhere}
+.coach-verdict{font:500 14px var(--mono);letter-spacing:.06em;color:var(--dim)}
+.coach-verdict-pass{color:var(--ok)}.coach-verdict-fail{color:var(--warn)}
+.coach-workspace #coach-grade{margin:0 0 16px;padding:10px 12px;border:1px solid var(--faint);border-radius:8px;max-height:160px;font-family:var(--mono);font-size:13px;color:var(--dim)}
+.coach-review{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;padding:20px 0 0}
+.coach-review a{font-size:20px;color:var(--warm);text-decoration:none;padding:8px 20px;border:1px solid var(--warm);border-radius:999px}
+.coach-review a:hover{background:var(--warm);color:var(--bg)}
 .coach-warning{color:var(--warm);font-size:14px}.coach-status{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:760px){.coach-columns{grid-template-columns:1fr}.coach-divider{display:none}.coach-panel{border-left:0;border-top:1px solid var(--faint)}#stage.coach-workspace{padding:16px 12px}.coach-editor,.coach-panel{padding:18px}}
 .markdown-body{font:16px/1.8 var(--sans);overflow-wrap:anywhere;min-width:0}

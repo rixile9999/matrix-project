@@ -11,11 +11,11 @@ node --test coach/test/
 ```
 
 - `askCoach(request, options)`는 `chat`, `subproblem`, `example`, `note` 요청을 받는다. 문제·초안·선택 부분·대화 이력을 명시적으로 전달한다. 제공자를 바꾸어도 이력이 특정 CLI 세션에 묶이지 않는다.
-- `chat`과 `example`은 메시지만 반환한다. `subproblem`은 제목과 문제를 추가 반환한다. 하위 문제를 빠뜨리거나 JSON 형식이 틀리면 실패한다.
-- 하위 문제는 **미검증 제안**이다. `verified: true`를 믿거나 학습 문제로 자동 게시하지 않는다. README의 출제 검증을 거쳐야 한다.
-- 모델은 각 CLI의 기본 모델을 사용한다. 별도 모델 이름을 하드코딩하지 않는다.
+- `chat`과 `example`은 메시지만 반환한다. `feedback`은 실행 결과를 짚는 짧은 코멘트와 힌트 하나만 반환한다(새 문제·서술 요구·모범답안 없음). `subproblem`은 사실 하나(`fact`) 또는 `{title, prompt, signature, setup, cases, solution}`을 추가 반환한다. 둘 다 없거나 JSON 형식이 틀리면 실패한다.
+- 하위 문제는 서버가 **실행으로 검증한 뒤에만** 정식 문제로 게시한다(아래). 모델이 준 경로·판정·`verified` 주장은 버린다. `solution`은 검증에 한 번 쓰고 파일·로그·응답에 남기지 않는다.
+- 모델과 추론 강도는 `/learn`에서 고른다(권장값 표시). 선택지는 실행 시점에 각 CLI에서 찾고(Codex `~/.codex/models_cache.json`, Qwen `~/.qwen/settings.json`, agy `agy models`; Claude는 별칭 `sonnet`·`opus`·`haiku`·`fable`) 모델 이름은 Claude 별칭 말고는 코드에 두지 않는다. `''`은 CLI 기본값이다. Qwen은 `-m <id>`가 그 id의 첫 `modelProviders` 항목을 쓰므로, 첫 항목이 기본 설정(`model.baseUrl`)과 같은 엔드포인트인 id만 보여 주고 권장값은 CLI 기본값이다(다른 엔드포인트의 id는 실제 호출에서 401이었다). 기본값이 가리키는 모델을 알면(`fallback`) 화면에 함께 적는다. Qwen 계열 중 3.8 미만은 보여 주지 않는다(`coach/agents.mjs`의 `QWEN_FLOOR`). 요청의 `model`·`effort`는 서버 카탈로그에 있을 때만 받고(증명한 규칙 `acceptsAgent`) 아니면 400이며 프로세스를 시작하지 않는다. `runProvider`도 id 형식과 강도 집합을 다시 검사한다. 선택은 `log.jsonl`(`asked`·`example`·`answered`·`posed`)과 피드백·예제·생성 문제의 머리말에 `model`·`effort`로 남는다. 자동 노트는 CLI 기본값을 쓴다.
 
-Requests carry the problem, draft, selection and conversation explicitly. Chat/example return only a message; subproblem requires a title and prompt. Generated problems are unverified proposals and must pass the study publication checks before use. Models use CLI defaults.
+Requests carry the problem, draft, selection and conversation explicitly. Chat/example return only a message; feedback returns a short comment with one hint (no new problem, no prose request, no solution); subproblem returns a syntax fact or `{title, prompt, signature, setup, cases, solution}`, otherwise it fails. A smaller problem is published only after the server verifies it by execution (below); model-supplied paths, verdicts and `verified` claims are discarded. The reference `solution` is used once for that check and is never written, logged or sent. The learner picks the model and reasoning effort on `/learn`, with a recommended pair marked. Choices are discovered at run time (Codex `~/.codex/models_cache.json`, Qwen `~/.qwen/settings.json`, `agy models`; Claude's aliases `sonnet`, `opus`, `haiku`, `fable`), cached in memory for ten minutes, and only the named fields are read from those files. No model name is hard-coded except Claude's aliases; `''` is the CLI default, and a failed discovery leaves only that. A request's `model` and `effort` are accepted only when the server's catalogue lists them (the proved `acceptsAgent`), otherwise 400 with no process started; `runProvider` re-checks the id pattern and effort set. The choice is stored as `model`/`effort` beside `provider` in `log.jsonl` (`asked`, `example`, `answered`, `posed`) and in feedback, example and generated-problem front matter. Automatic notes use the CLI default.
 
 ## 부수효과 경계 / Effect boundary
 
@@ -33,9 +33,13 @@ Provider restrictions are not a proof of complete OS isolation. Executables, aut
 
 ## 검증 / Verification
 
-`node --test coach/test/`: 가짜 프로세스로 네 제공자의 입력/출력 계약, 질문과 파일 쓰기의 분리, 하위 문제 누락 거부, 실패 종료·시간 초과·취소·출력 제한을 검사한다. 실제 모델의 정확성이나 출제의 교육적 품질을 증명하지 않는다. 이 JS 경계에는 Stainless 검증을 적용하지 않았다.
+판정·기록·채점 파일 선택·제출 계획·하위 문제 응답 경로·목표 상태·다음 단계·하위 문제 게시 여부의 결정은 Stainless로 증명한 `frontend/shared/Server.scala`가 한다. `grade.mjs`·`http.mjs`는 텍스트에서 사실을 뽑고 결정대로 쓰기만 한다. 규칙은 `node frontend/build.mjs`가 생성하는 `coach/verified.mjs`(git 무시)로 불러오므로 `node --test coach/test/`는 빌드 뒤에 실행한다. 삭제했다면 `node frontend/build.mjs --if-needed`가 다시 만든다. 예제 테스트는 증명할 수 없는 경계(텍스트 해석·파사드 형태·효과·프로세스·HTTP)만 남겼다.
 
-Boundary checks use fake CLI processes for transport, response projection and failure behavior. They do not prove model accuracy or pedagogy. This JavaScript boundary is not Stainless-verified.
+Verdict, what to record, tests-file choice, the submit plan, the subproblem reply route, goal status, what comes next and whether a child is published are decided by `frontend/shared/Server.scala`, proved with Stainless. `grade.mjs` and `http.mjs` only extract facts from text and perform the decided writes. The rules load from `coach/verified.mjs`, generated (git-ignored) by `node frontend/build.mjs`, so build before `node --test coach/test/`; `node frontend/build.mjs --if-needed` recreates a deleted file. Example tests remain only for what cannot be proved: text parsing, the facade shape, effects, processes and HTTP.
+
+`node --test coach/test/`: 가짜 프로세스로 네 제공자의 입력/출력 계약, 모델·강도 argv, 질문과 파일 쓰기의 분리, 하위 문제 누락 거부, 실패 종료·시간 초과·취소·출력 제한을 검사하고, 카탈로그 탐색은 임시 홈과 가짜 `agy`로만 검사한다. 실제 모델의 정확성이나 출제의 교육적 품질을 증명하지 않는다. 이 JS 경계에는 Stainless 검증을 적용하지 않았다.
+
+Boundary checks use fake CLI processes for transport, model/effort argv (discovery runs on a temporary home and a fake `agy`, never the real ones), response projection and failure behavior. They do not prove model accuracy or pedagogy. This JavaScript boundary is not Stainless-verified.
 
 agy의 일반 print 모드는 stdin을 읽지 않아 프롬프트를 argv로 전달한다. 다른 세 CLI는 stdin을 사용한다. agy 실행 중에는 같은 머신의 프로세스 조회에 프롬프트가 보일 수 있다.
 
@@ -51,13 +55,57 @@ Live checks on 2026-11-29: Codex/agy replied; Codex/Qwen generated structured su
 
 `Coach.update` owns request identity, pending state and parent frames. `CoachUI` interprets HTTP effects. Markdown is read on each operation. Legacy drafts remain readable and the compatibility save endpoint retains version checks; the browser offers neither draft saving nor selection attachment. Tab/Shift+Tab indent the answer. Successful submission acknowledges only the captured answer, keeping edits made during the request unsubmitted. Reload asks before discarding local edits. Submissions are immutable and retry the same request ID without adding a second answer/event.
 
-정식 문제의 채팅은 `asked`, 답 제출은 `answered` 이벤트를 기록한다. **채점은 연결하지 않았다.** 하위 문제는 `.proposal.md`로 저장하고 더 작은 제안도 생성할 수 있다. 미검증 제안도 답을 제출할 수 있고 `.proposal.answer.md`, `.proposal.answer2.md`에 원문을 보존한다. 제출 기록에는 원본 문제 경로와 제안 여부를 남기며 자동 채점·통과로 해석하지 않는다. 하위 답안을 제출하면 별도 초안 저장 없이 부모로 돌아갈 수 있다.
+정식 문제의 채팅은 `asked`, 답 제출은 `answered` 이벤트를 기록한다. 테스트 파일이 있는 정식 문제는 제출 직후 실행 채점한다(아래). 기존 `.proposal.md`는 그대로 읽고 답을 제출할 수 있으며(`.proposal.answer.md`, 채점·통과로 해석하지 않음) 새 제안은 만들지 않는다. 하위 답안을 제출하면 별도 초안 저장 없이 부모로 돌아갈 수 있다.
 
-Canonical questions record `asked`; submissions record `answered`. **Automatic grading is not connected.** Recursive subproblem proposals are saved as `.proposal.md`, visibly unverified, with submissions saved separately as `.proposal.answer.md`, `.proposal.answer2.md`. Events preserve the source path and proposal flag; submitting never implies grading or passing. Submit the child answer before returning; no separate draft-save step is required.
+Canonical questions record `asked`; submissions record `answered`. Problems with a tests file are graded by execution right after submission (below). Existing `.proposal.md` files stay readable and answerable (`.proposal.answer.md`, never graded or read as a pass); no new proposal is created. Submit the child answer before returning; no separate draft-save step is required.
+
+제출 성공 뒤 Scala 상태 전이가 자동으로 `feedback`을 요청한다. 서버는 편집창의 현재 내용 대신 저장된 답안과 체크포인트를 읽고 `.feedback*.md`에 피드백을 보관한다. 화면의 코치 답변이 갱신되며, 실패하면 저장된 답을 유지하고 피드백만 재시도한다. 재요청은 기존 피드백을 재사용하며 답안·대화 기록을 중복 추가하지 않는다. 새로고침 후에도 마지막 제출에 대한 피드백 요청이 가능하다.
+
+After saving, the Scala transition automatically requests feedback on the immutable answer and its checkpoint. Feedback is stored in `.feedback*.md` and displayed in the coach box. Failure preserves the answer; retries reuse the same submission and cached feedback without duplicating answer or dialogue records. The last submission remains available for feedback after reload.
+
+## 목표와 다음 단계 / Goal and what comes next
+
+이해는 실행 채점으로만 판정한다. 분야 폴더의 `GOAL.md`가 목표다. 자유 Markdown과 `study-goal` 블록 하나로, 조건마다 `id`(`[-a-z0-9]+`, 유일), `problem`(같은 폴더의 루트 문제 `pNNN.md`, 유일, 존재, 테스트 파일 있음), `description`(화면에 나오지 않음)을 적는다. 조건은 1~20개이며 시도할 순서대로 둔다. 규칙을 어기면 그 폴더의 문제를 여는 요청이 409와 파일명이 든 메시지로 실패한다. 조건은 `log.jsonl`에 그 문제의 `reviewed`(`judge: tests`, `verdict: pass`)가 있을 때만 충족이다. 코치의 평가·인용·손으로 쓴 분석·제안 문제는 세지 않는다. `GOAL.md`가 없는 폴더는 목표 없이 동작한다. 이전의 `pNNN.goal.md`·`pNNN.progress.md`는 더 이상 읽거나 쓰지 않고 기록으로 남는다.
+
+다음 문제는 서버가 로그에서 계산한다(`nextProblem`, `learningStatus`; 증명한 규칙). 통과한 적 없으면 머문다. 통과한 하위 문제는 부모로 돌아온다. 통과한 루트는 미충족 조건의 첫 문제로 가고, 모두 충족이면 `mastered`(화면 ‘목표 달성’)다. 제안 문제는 항상 머문다. 피드백은 문제를 만들지 않는다.
+
+Understanding is judged by executed tests alone. `<field>/GOAL.md` is the goal: free Markdown plus one `study-goal` block whose criteria give an `id` (`[-a-z0-9]+`, unique), a `problem` (a root `pNNN.md` of the same folder: unique, existing, with a tests file) and a `description` (never shown). One to 20 criteria, in the order to attempt them. Breaking a rule makes requests that open problems of that folder fail with 409 and a message naming the file. A criterion is met only when `log.jsonl` holds a `reviewed` line with `judge: tests` and `verdict: pass` for that problem; coach assessments, quotes, hand-written reviews and proposals do not count. A folder without `GOAL.md` has no goal. Old `pNNN.goal.md` and `pNNN.progress.md` files are no longer read or written and stay as history.
+
+What comes next is computed by the server from the log with a proved rule (`nextProblem`, `learningStatus`): never passed means stay; a passed child returns to its parent; a passed root goes to the first unmet criterion's problem, or is `mastered` when all are met ("Goal met"); proposals always stay. Feedback creates no problem.
+
+## 하위 문제 / Smaller problems
+
+학습자가 ‘모르겠어’를 눌러야만 내려간다(`action: subproblem`). 이 응답은 사실 예제(`fact`) 또는 `{title, prompt, signature, setup, cases[2..8]{call, expect}, solution}`이다. 서버는 (1) 모든 코드 필드의 길이를 제한하고 `//>`, `import`, `sys`, `java`, `Process`, `System`, `Thread`, `File`, `Class`, `reflect`, `@main`, `extends App`, `???` 등을 걸러내고 (2) 고정 틀로 `<자식>.tests.scala`를 만들고 (3) 임시 폴더에서 `solution`이 모든 사례를 통과하고 본문 없는 stub이 실패하는지 실행해 본 뒤 (4) 증명한 규칙이 허락할 때만 `<부모>.<n>.md`(`source: coach`, `verified: true`)와 테스트 파일을 쓰고 `posed` 한 줄을 남긴다. 그 밖에는 아무것도 쓰지 않고 ‘힌트만’으로 응답한다. Scala 분야(루트 문제에 `.tests.scala`가 있는 곳)의 정식 문제에서만 만든다.
+
+**걸러내기는 문턱일 뿐 샌드박스가 아니다.** 검증 실행은 학습자 권한으로 로컬에서 돈다(임시 폴더·고정 argv·시간 제한·프로세스 그룹 종료만 적용). 한 번 통과한 하위 문제는 일반 문제처럼 채점된다.
+
+A descent happens only when the learner presses "I don't know" (`action: subproblem`). The reply is a syntax `fact` or `{title, prompt, signature, setup, cases[2..8]{call, expect}, solution}`. The server (1) caps every code field and rejects `//>`, `import`, `sys`, `java`, `Process`, `System`, `Thread`, `File`, `Class`, `reflect`, `@main`, `extends App`, `???` and similar, (2) builds `<child>.tests.scala` from a fixed template, (3) runs, in a temporary directory, the `solution` (must pass every case) and a body-less stub (must fail), and (4) only if the proved rule allows writes `<parent>.<n>.md` (`source: coach`, `verified: true`) with its tests file and one `posed` line. Otherwise nothing else is written and the response says "Hint only". Children are made only for regular problems of Scala fields (the root problem has a `.tests.scala`).
+
+**The screen raises the bar; it is not a sandbox.** Verification runs generated code locally with the learner's privileges (temporary directory, fixed argv, timeout and process-group kill only). A published child is graded like any problem.
 
 HTTP 경계는 로컬 Host·Origin·요청 토큰을 검사하며 동시에 하나의 코치 작업만 실행한다. 파일 버전 확인과 rename 사이의 외부 프로세스 경합, 전원 장애 시 여러 파일의 원자성, 악의적인 로컬 프로세스는 보장 밖이다. 취소는 대기 응답 적용을 막지만 이미 완료한 파일 쓰기를 되돌리지 않는다.
 
 The HTTP boundary checks local Host/Origin and a request token, and allows one coach operation at a time. External edits between version check and rename, power-loss atomicity across files, and malicious local processes remain outside guarantees. Cancellation rejects stale results but does not roll back already completed writes.
+
+## 실행 채점 / Executed grading
+
+`<분야>/pNNN.tests.scala` 또는 `.tests.py`가 있으면 `grade.mjs`가 제출 직후 실행한다. 둘 다 있으면 문제 머리말의 `tests: <파일명>`이 고르며, 없으면 채점하지 않는다. 제안 문제와 테스트 없는 문제도 채점하지 않는다. Scala는 임시 폴더에서 `scala-cli run [project.scala] answer.scala <tests>`, Python은 `python3 -I <tests> <answer.md>`로 실행한다. `PASS`/`FAIL` 줄과 `k/n` 줄이 판정 근거다.
+
+- 통과·실패만 기록한다: `pNNN.reviewN.md`(`judge: tests`, 답·테스트 해시, 출력)와 `reviewed` 한 줄. 같은 답을 다시 보내거나 다시 열어도 중복되지 않는다. 같은 번호의 리뷰 파일이 이미 있으면(코치가 쓴 것 포함) 덮어쓰거나 다시 채점하지 않는다.
+- 실행기 없음·시간 초과·근거 없는 비정상 종료는 `unavailable`이다. 답과 `answered`는 남지만 아무것도 기록하지 않는다. 틀렸다는 근거가 없는데 기록한 실패는 추가 전용 로그에서 고칠 수 없기 때문이다. Scala 컴파일 오류는 `answer.scala`를 가리킬 때 실패다. `verified: true`인 문제는 테스트 파일 안의 컴파일 오류도 실패로 본다. 모범답안과는 컴파일되는 테스트이므로 제출한 답의 시그니처가 원인이다.
+- 직전 제출과 글자까지 같은 답(문제 불변)은 새 제출이 아니다. 파일도 `answered`도 만들지 않는다.
+- 피드백 요청에는 저장된 실행 결과를 `grading`으로 넘긴다. 코치는 인용할 수 있으나 반박하거나 덧붙일 수 없다.
+- **신뢰 경계:** 제출 코드는 학습자 권한으로 이 컴퓨터에서 실행된다. 임시 폴더·고정 argv·제한 시간(기본 90초)·프로세스 그룹 종료는 샌드박스가 아니다. 채점 중에는 다른 코치 작업이 대기한다.
+
+If `<field>/pNNN.tests.scala` or `.tests.py` exists, `grade.mjs` runs it right after submission. With both, the problem's `tests: <basename>` key picks one; without it nothing is graded, and proposals and problems without tests are never graded. Cases are `PASS`/`FAIL` lines plus a `k/n` summary.
+
+Only pass and fail are recorded, once each: `pNNN.reviewN.md` (`judge: tests`, answer/tests hashes, output) and one `reviewed` line, surviving retries and reloads. An existing review file, including a coach's, is never overwritten or regraded. A missing runner, timeout or non-zero exit without evidence yields a transient `unavailable`: the answer and `answered` stay, nothing else is written, because a false fail cannot be corrected in an append-only log. A Scala compile error counts as a fail when it names `answer.scala`; for a `verified: true` problem, one inside the tests file also counts, since those tests compile against the reference answer and the submitted signature is the cause. A resubmission byte-identical to the latest answer of an unchanged problem creates no file and no event. Feedback requests receive the stored result as `grading`: the coach may cite but not contradict or extend it.
+
+**Trust boundary:** submitted code is executed locally with the learner's privileges. The temporary directory, fixed argv, timeout (90 s) and process-group kill bound a run; they are not a sandbox. Other coach operations wait while a run is in progress. Tests inject the process runner (`createCoachHandler(dir, {grader:{run}})`); only one test uses the real `scala-cli`, and it is skipped when missing.
+
+`subproblem` 응답은 작은 문제 대신 `fact`(문법·API 사실 하나의 최소 예제)일 수 있다. 하위 문제를 만들지 않고 `.exampleN.md`(`kind: fact`)에 보관하고 `example` 이벤트를 남기며 같은 문제로 돌아온다. `GET /api/coach/problems`는 `review`(`{cards, notes}`, 오늘 복습할 카드 수와 노트 날짜)를 함께 준다. `drill.mjs`가 채우며 실패하면 0이다.
+
+A `subproblem` reply may instead carry a `fact` (one minimal example of a syntax/API fact): no child is created, the example is archived as `.exampleN.md` (`kind: fact`), one `example` event is logged and the response stays on the same problem. `GET /api/coach/problems` also returns `review` (`{cards, notes}`: today's due cards and note dates), supplied by `drill.mjs`, zeros on any error.
 
 ## 노트와 Notion / Notes and Notion
 
