@@ -74,6 +74,16 @@ object Exports {
     val ran: Boolean = js.native
     val compiled: Boolean = js.native
     val held: Int = js.native
+    val recorded: js.UndefOr[Boolean] = js.native
+  }
+  @js.native trait LessonFacts extends js.Object {
+    val passed: Boolean = js.native
+    val root: Boolean = js.native
+    val hasLessons: Boolean = js.native
+  }
+  @js.native trait ProgressFacts extends js.Object {
+    val worked: Boolean = js.native
+    val passed: Boolean = js.native
   }
 
   private def count(c: Counts, pick: Known => BigInt): js.Any = c match {
@@ -172,14 +182,17 @@ object Exports {
   @JSExportTopLevel("acceptsAgent")
   def acceptsAgentOf(f: AgentInput): Boolean = acceptsAgent(AgentFacts(f.providerKnown,f.modelGiven,f.modelListed,f.effortGiven,f.effortSupported))
 
+  private def generatedOf(f: ItemFacts): Generated = Generated(f.unsolvedAnswer,f.code,f.screened,BigInt(f.checked),f.ran,f.compiled,BigInt(f.held))
+
   private def itemOf(f: ItemFacts): NoteItem = f.kind match {
     case "executed"=>Executed()
     case "logged"=>Logged()
-    case "generated"=>Generated(f.unsolvedAnswer,f.code,f.screened,BigInt(f.checked),f.ran,f.compiled,BigInt(f.held))
+    case "generated"=>generatedOf(f)
+    case "taught"=>Taught(f.recorded.getOrElse(throw new IllegalArgumentException("a taught item needs 'recorded'")),generatedOf(f))
     case other=>throw new IllegalArgumentException("unknown note item: "+other)
   }
 
-  /** kind: 'executed'|'logged'|'generated'. Returns 'canonical' | 'pending' | 'nowhere'. */
+  /** kind: 'executed'|'logged'|'generated'|'taught' (a taught item also needs `recorded`). Returns 'canonical' | 'pending' | 'nowhere'. */
   @JSExportTopLevel("noteHome")
   def noteHome(f: ItemFacts): String = place(itemOf(f)) match {
     case Canonical()=>"canonical"
@@ -191,6 +204,36 @@ object Exports {
   @JSExportTopLevel("exampleMayRun")
   def exampleMayRun(f: ItemFacts): Boolean = itemOf(f) match {
     case g: Generated=>mayRun(g)
+    case t: Taught=>mayRunTaught(t)
     case _=>false
   }
+
+  /** Whether the problem's lessons are to be written now. */
+  @JSExportTopLevel("lessonsAreDue")
+  def lessonsAreDue(f: LessonFacts): Boolean = lessonsDue(f.passed,f.root,f.hasLessons)
+
+  private def eventOf(kind: String): Event = kind match {
+    case "submitted"=>Submitted()
+    case "judged"=>Judged()
+    case "asked"=>Asked()
+    case "example"=>ExampleSaved()
+    case "drilled"=>Drilled()
+    case "recalled"=>Recalled()
+    case "session-ended"=>SessionEnded()
+    case "lessons"=>LessonsWritten()
+    case other=>throw new IllegalArgumentException("unknown note event: "+other)
+  }
+
+  /** kind: 'submitted'|'judged'|'asked'|'example'|'drilled'|'recalled'|'session-ended'|'lessons'. Returns 'none'|'line'|'progress'|'lessons'. */
+  @JSExportTopLevel("noteEntry")
+  def noteEntry(kind: String): String = entryFor(eventOf(kind)) match {
+    case NoEntry()=>"none"
+    case CompactLine()=>"line"
+    case ProgressLines()=>"progress"
+    case LessonsBlock()=>"lessons"
+  }
+
+  /** Whether a problem worked on that day is listed as still in progress. */
+  @JSExportTopLevel("progressListed")
+  def progressListed(f: ProgressFacts): Boolean = progressLine(f.worked,f.passed)
 }

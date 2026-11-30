@@ -124,10 +124,14 @@ export function requiredNames(problemMarkdown) {
 export const definesAny = (code, names) => [...names].some(name => new RegExp('\\b(?:def|val|var|class|object|trait|enum|type|given)\\s+' + name.replace(/[$]/g, '\\$') + '\\b').test(code));
 
 // Runs one example and returns where it goes. `facts` carries what the verified rule needs; it is run only if the rule lets it.
-export async function verifyExample(code, { unsolvedNames = new Set(), run, executables, signal, timeoutMs = 60_000 } = {}) {
+// `kind: 'taught'` is a lesson, error or term of a passed problem: `unsolvedNames` are then the names the problem asks for (solved or not)
+// and `recorded` says an error's message occurs in a recorded executed output. `unavailable` is why a run that was meant to happen did not.
+export async function verifyExample(code, { unsolvedNames = new Set(), kind = 'generated', recorded = true, run, executables, signal, timeoutMs = 60_000 } = {}) {
   const checks = extractChecks(code).slice(0, MAX_CHECKS);
-  const facts = { kind: 'generated', unsolvedAnswer: definesAny(code, unsolvedNames), code: true, screened: screenExample(code, checks), checked: checks.length, ran: false, compiled: false, held: 0 };
-  if (exampleMayRun(facts)) {
+  const facts = { kind, unsolvedAnswer: definesAny(code, unsolvedNames), code: true, screened: screenExample(code, checks), checked: checks.length, ran: false, compiled: false, held: 0, ...(kind === 'taught' ? { recorded } : {}) };
+  const attempted = exampleMayRun(facts);
+  let unavailable = '';
+  if (attempted) {
     const directory = await mkdtemp(join(tmpdir(), 'study-note-'));
     try {
       const testsPath = join(directory, 'note.tests.scala');
@@ -136,7 +140,8 @@ export async function verifyExample(code, { unsolvedNames = new Set(), run, exec
       facts.ran = result.state === 'graded';
       facts.compiled = facts.ran && result.passed !== null && result.total !== null;
       facts.held = facts.compiled && result.total === checks.length ? result.passed : 0;
+      if (result.state === 'unavailable') unavailable = result.reason;
     } finally { await rm(directory, { recursive: true, force: true }); }
   }
-  return { place: noteHome(facts), checks, facts };
+  return { place: noteHome(facts), checks, facts, attempted, unavailable };
 }

@@ -189,6 +189,10 @@ object Server {
   case class Executed() extends NoteItem
   case class Logged() extends NoteItem
   case class Generated(unsolvedAnswer: Boolean, code: Boolean, screened: Boolean, checked: BigInt, ran: Boolean, compiled: Boolean, held: BigInt) extends NoteItem
+  /** A lesson, error or term the coach wrote from a passed problem. `example.unsolvedAnswer` means its example defines a name the problem
+    * asks for (solved or not: a lesson never carries a problem's answer). `recorded`: an error's message occurs in a recorded executed
+    * output (always true for a lesson or a term). */
+  case class Taught(recorded: Boolean, example: Generated) extends NoteItem
   sealed abstract class Place
   case class Canonical() extends Place
   case class Pending() extends Place
@@ -198,9 +202,42 @@ object Server {
   def mayRun(g: Generated): Boolean = g.code && g.screened && g.checked>0 && !g.unsolvedAnswer
   /** Verified: it was executed, compiled, and every one of at least one checked result held. */
   def verified(g: Generated): Boolean = mayRun(g) && g.ran && g.compiled && g.held==g.checked
+  /** A taught item is run only if it is recorded and its example may run. */
+  def mayRunTaught(t: Taught): Boolean = t.recorded && mayRun(t.example)
   def place(i: NoteItem): Place = i match {
     case Executed()=>Canonical()
     case Logged()=>Canonical()
     case g: Generated=>if(g.unsolvedAnswer)Nowhere() else if(verified(g))Canonical() else Pending()
+    case t: Taught=>if(t.example.unsolvedAnswer)Nowhere() else if(!t.recorded)Nowhere() else if(verified(t.example))Canonical() else Pending()
   }
+
+  // ---- the lessons of a passed problem ----
+  /** `passed`: an executed passing run of this problem is on record. `root`: not a child, not a proposal. `hasLessons`: its lessons file
+    * exists or a job on it is already waiting. */
+  def lessonsDue(passed: Boolean, root: Boolean, hasLessons: Boolean): Boolean = passed && root && !hasLessons
+
+  // ---- what an event adds to the day's note ----
+  sealed abstract class Event
+  case class Submitted() extends Event
+  case class Judged() extends Event
+  case class Asked() extends Event
+  case class ExampleSaved() extends Event
+  case class Drilled() extends Event
+  case class Recalled() extends Event
+  case class SessionEnded() extends Event
+  case class LessonsWritten() extends Event
+  sealed abstract class Entry
+  case class NoEntry() extends Entry
+  case class CompactLine() extends Entry
+  case class ProgressLines() extends Entry
+  case class LessonsBlock() extends Entry
+  def entryFor(e: Event): Entry = e match {
+    case Drilled()=>CompactLine()
+    case Recalled()=>CompactLine()
+    case SessionEnded()=>ProgressLines()
+    case LessonsWritten()=>LessonsBlock()
+    case _=>NoEntry()
+  }
+  /** At a session's end a problem worked on that day is listed while no executed pass is on record for it. */
+  def progressLine(worked: Boolean, passed: Boolean): Boolean = worked && !passed
 }

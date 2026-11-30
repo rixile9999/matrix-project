@@ -91,7 +91,30 @@ const mutants=[
   {name:'note-promotes-a-failed-check',file:'shared/Server.scala',edits:[['g.compiled && g.held==g.checked','g.compiled && g.held>0']]},
   {name:'note-promotes-an-unchecked-example',file:'shared/Server.scala',edits:[['g.checked>0 &&','g.checked>=0 &&']]},
   {name:'note-withholds-a-verified-example',file:'shared/Server.scala',edits:[['else if(verified(g))Canonical() else Pending()','else Pending()']]},
-  {name:'note-loses-unverified-material',file:'shared/Server.scala',edits:[['else Pending()\n','else Nowhere()\n']]}
+  {name:'note-loses-unverified-material',file:'shared/Server.scala',edits:[['verified(g))Canonical() else Pending()\n','verified(g))Canonical() else Nowhere()\n']]},
+  // What a coach wrote from a passed problem (Server.place for Taught, Server.lessonsDue) and what an event adds to the day's note (Server.entryFor, progressLine).
+  {name:'taught-keeps-a-required-name',file:'shared/Server.scala',edits:[['case t: Taught=>if(t.example.unsolvedAnswer)Nowhere() else','case t: Taught=>if(false)Nowhere() else']]},
+  {name:'taught-keeps-an-unrecorded-error',file:'shared/Server.scala',edits:[['else if(!t.recorded)Nowhere() else','else if(false)Nowhere() else']]},
+  {name:'taught-unverified-is-kept',file:'shared/Server.scala',edits:[['else if(verified(t.example))Canonical() else Pending()','else Canonical()']]},
+  {name:'taught-withholds-a-verified-item',file:'shared/Server.scala',edits:[['else if(verified(t.example))Canonical() else Pending()','else Pending()']]},
+  {name:'taught-loses-unverified-material',file:'shared/Server.scala',edits:[['verified(t.example))Canonical() else Pending()','verified(t.example))Canonical() else Nowhere()']]},
+  {name:'taught-runs-an-unrecorded-item',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','mayRun(t.example)']]},
+  {name:'taught-runs-unscreened-text',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','t.recorded && t.example.code && t.example.checked>0 && !t.example.unsolvedAnswer']]},
+  {name:'taught-runs-a-required-name',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','t.recorded && t.example.code && t.example.screened && t.example.checked>0']]},
+  {name:'lessons-repeat-for-a-problem-that-has-them',file:'shared/Server.scala',edits:[['passed && root && !hasLessons','passed && root']]},
+  {name:'lessons-for-an-unpassed-problem',file:'shared/Server.scala',edits:[['passed && root && !hasLessons','root && !hasLessons']]},
+  {name:'lessons-for-a-child-or-proposal',file:'shared/Server.scala',edits:[['passed && root && !hasLessons','passed && !hasLessons']]},
+  {name:'entry-for-a-submission',file:'shared/Server.scala',edits:[['    case Recalled()=>CompactLine()\n','    case Recalled()=>CompactLine()\n    case Submitted()=>CompactLine()\n']]},
+  {name:'entry-for-a-verdict',file:'shared/Server.scala',edits:[['    case Recalled()=>CompactLine()\n','    case Recalled()=>CompactLine()\n    case Judged()=>CompactLine()\n']]},
+  {name:'entry-for-a-question',file:'shared/Server.scala',edits:[['    case Recalled()=>CompactLine()\n','    case Recalled()=>CompactLine()\n    case Asked()=>CompactLine()\n']]},
+  {name:'entry-for-a-saved-example',file:'shared/Server.scala',edits:[['    case Recalled()=>CompactLine()\n','    case Recalled()=>CompactLine()\n    case ExampleSaved()=>CompactLine()\n']]},
+  {name:'entry-loses-a-drill',file:'shared/Server.scala',edits:[['case Drilled()=>CompactLine()','case Drilled()=>NoEntry()']]},
+  {name:'entry-loses-a-recall',file:'shared/Server.scala',edits:[['case Recalled()=>CompactLine()','case Recalled()=>NoEntry()']]},
+  {name:'entry-loses-the-session-end',file:'shared/Server.scala',edits:[['case SessionEnded()=>ProgressLines()','case SessionEnded()=>NoEntry()']]},
+  {name:'entry-loses-written-lessons',file:'shared/Server.scala',edits:[['case LessonsWritten()=>LessonsBlock()','case LessonsWritten()=>NoEntry()']]},
+  {name:'progress-lists-a-solved-problem',file:'shared/Server.scala',edits:[['worked && !passed','worked']]},
+  {name:'progress-lists-an-untouched-problem',file:'shared/Server.scala',edits:[['worked && !passed','!passed']]},
+  {name:'progress-hides-an-unsolved-problem',file:'shared/Server.scala',edits:[['worked && !passed','worked && !passed && !worked']]}
 ];
 // A mutant's fate depends only on its target, the laws over that target and the toolchain settings, so a recorded rejection stays
 // valid until one of those changes. Independent mutants run side by side, each in its own temporary copy.

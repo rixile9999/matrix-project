@@ -342,4 +342,93 @@ object ServerLaws {
     require(!g.unsolvedAnswer && !verified(g))
     place(g)==Pending()
   }.ensuring((r: Boolean)=>r)
+
+  // ---- lessons: what a coach wrote from a passed problem reaches the lessons file only when it was executed and held ----
+  def aTaughtItemThatDefinesARequiredNameGoesNowhere(t: Taught): Boolean = {
+    require(t.example.unsolvedAnswer)
+    place(t)==Nowhere()
+  }.ensuring((r: Boolean)=>r)
+  def aTaughtItemThatDefinesARequiredNameIsNeverRun(t: Taught): Boolean = {
+    require(t.example.unsolvedAnswer)
+    !mayRunTaught(t)
+  }.ensuring((r: Boolean)=>r)
+  def anUnrecordedTaughtItemGoesNowhere(t: Taught): Boolean = {
+    require(!t.recorded)
+    place(t)==Nowhere()
+  }.ensuring((r: Boolean)=>r)
+  def anUnrecordedTaughtItemIsNeverRun(t: Taught): Boolean = {
+    require(!t.recorded)
+    !mayRunTaught(t)
+  }.ensuring((r: Boolean)=>r)
+  def unscreenedTaughtTextIsNeverRun(t: Taught): Boolean = {
+    require(!t.example.screened)
+    !mayRunTaught(t)
+  }.ensuring((r: Boolean)=>r)
+  def taughtMaterialIsKeptOnlyAfterAnExecution(t: Taught): Boolean = {
+    require(place(t)==Canonical())
+    t.example.ran
+  }.ensuring((r: Boolean)=>r)
+  def taughtMaterialIsKeptOnlyWhenItCompiled(t: Taught): Boolean = {
+    require(place(t)==Canonical())
+    t.example.compiled
+  }.ensuring((r: Boolean)=>r)
+  def taughtMaterialIsKeptOnlyWhenEveryCheckHeld(t: Taught): Boolean = {
+    require(place(t)==Canonical())
+    t.example.held==t.example.checked
+  }.ensuring((r: Boolean)=>r)
+  def taughtMaterialIsKeptOnlyWithACheck(t: Taught): Boolean = {
+    require(place(t)==Canonical())
+    t.example.checked>0
+  }.ensuring((r: Boolean)=>r)
+  def taughtMaterialIsKeptOnlyWhenRecordedAndFreeOfAnAnswer(t: Taught): Boolean = {
+    require(place(t)==Canonical())
+    t.recorded && !t.example.unsolvedAnswer
+  }.ensuring((r: Boolean)=>r)
+  def aVerifiedRecordedTaughtItemIsKept(t: Taught): Boolean = {
+    require(t.recorded && !t.example.unsolvedAnswer && verified(t.example))
+    place(t)==Canonical()
+  }.ensuring((r: Boolean)=>r)
+  def unverifiedTaughtMaterialIsKeptPending(t: Taught): Boolean = {
+    require(t.recorded && !t.example.unsolvedAnswer && !verified(t.example))
+    place(t)==Pending()
+  }.ensuring((r: Boolean)=>r)
+
+  // ---- the lessons of a problem are written once, after its executed pass ----
+  def aProblemWithLessonsIsNeverProcessedAgain(passed: Boolean, root: Boolean): Boolean = {
+    !lessonsDue(passed,root,true)
+  }.ensuring((r: Boolean)=>r)
+  def anUnpassedProblemHasNoLessonsDue(root: Boolean, hasLessons: Boolean): Boolean = {
+    !lessonsDue(false,root,hasLessons)
+  }.ensuring((r: Boolean)=>r)
+  def aChildOrProposalHasNoLessonsDue(passed: Boolean, hasLessons: Boolean): Boolean = {
+    !lessonsDue(passed,false,hasLessons)
+  }.ensuring((r: Boolean)=>r)
+  def aPassedRootWithoutLessonsIsDue(): Boolean = {
+    lessonsDue(true,true,false)
+  }.ensuring((r: Boolean)=>r)
+
+  // ---- what an event adds to the day's note ----
+  def aSubmissionVerdictQuestionOrExampleHasNoEntryOfItsOwn(e: Event): Boolean = {
+    require(e==Submitted() || e==Judged() || e==Asked() || e==ExampleSaved())
+    entryFor(e)==NoEntry()
+  }.ensuring((r: Boolean)=>r)
+  def aDrillOrRecallIsOneCompactLine(e: Event): Boolean = {
+    require(e==Drilled() || e==Recalled())
+    entryFor(e)==CompactLine()
+  }.ensuring((r: Boolean)=>r)
+  def theEndOfASessionListsTheUnfinished(): Boolean = {
+    entryFor(SessionEnded())==ProgressLines()
+  }.ensuring((r: Boolean)=>r)
+  def writtenLessonsAreOneBlock(): Boolean = {
+    entryFor(LessonsWritten())==LessonsBlock()
+  }.ensuring((r: Boolean)=>r)
+  def aSolvedProblemIsNeverListedAsInProgress(worked: Boolean): Boolean = {
+    !progressLine(worked,true)
+  }.ensuring((r: Boolean)=>r)
+  def anUntouchedProblemIsNeverListedAsInProgress(passed: Boolean): Boolean = {
+    !progressLine(false,passed)
+  }.ensuring((r: Boolean)=>r)
+  def aWorkedUnsolvedProblemIsListed(): Boolean = {
+    progressLine(true,false)
+  }.ensuring((r: Boolean)=>r)
 }

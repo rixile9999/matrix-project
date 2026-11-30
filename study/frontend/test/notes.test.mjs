@@ -29,7 +29,7 @@ test('rendered Markdown and automatic note/Notion flow preserve sources and reje
   await page.waitForFunction(()=>document.querySelector('#coach-dialogue').textContent.includes('Review this draft'));
   await page.locator('#coach-finish').click();
   await page.getByRole('link',{name:'Open in Notion',exact:true}).waitFor();
-  assert.ok(synced.includes('What does the claim mean?'));const section=synced.indexOf('## 코치 설명 · Coach notes');assert.ok(section>synced.indexOf('What does the claim mean?'));assert.ok(synced.indexOf('미해결 질문')>section);assert.equal(syncs,1);
+  assert.ok(synced.includes('- 진행 중 · Shared title')&&!synced.includes('What does the claim mean?'));const section=synced.indexOf('## 코치 설명 · Coach notes');assert.ok(section>synced.indexOf('진행 중'));assert.ok(synced.indexOf('미해결 질문')>section);assert.equal(syncs,1);
   await page.waitForFunction(()=>document.querySelector('#note-pending').textContent.includes('미해결 질문'));
   assert.ok(!(await page.locator('#note-preview').textContent()).includes('study:auto-note'));
   const saved=await page.locator('#note-draft').inputValue();
@@ -41,7 +41,7 @@ test('rendered Markdown and automatic note/Notion flow preserve sources and reje
   await page.locator('#coach-question').fill('unfinished question');
   await page.evaluate(()=>{window.answerNode=document.querySelector('#coach-draft');window.questionNode=document.querySelector('#coach-question');window.noteNode=document.querySelector('#note-draft');});
   // A terminal agent writes a real learning event while the learner edits in the browser.
-  appendFileSync(join(dir,'log.jsonl'),JSON.stringify({at:new Date().toISOString(),field:'sample',id:'p001',event:'reviewed',parent:null,verdict:'pass'})+'\n');
+  appendFileSync(join(dir,'log.jsonl'),JSON.stringify({at:new Date().toISOString(),field:'sample',id:null,set:'core/a',event:'drilled',asked:2,missed:1})+'\n');
   await handler.poll();
   await page.waitForFunction(()=>document.querySelector('#note-pending').textContent.split('미해결 질문').length>2);
   assert.equal(await page.locator('#note-draft').inputValue(),saved+'\nMy correction');
@@ -51,7 +51,7 @@ test('rendered Markdown and automatic note/Notion flow preserve sources and reje
   assert.ok((await noteBox.boundingBox()).width<size.width-80);
   assert.equal(await page.locator('#note-draft').inputValue(),saved+'\nMy correction');
   page.once('dialog',d=>d.accept());await page.locator('#note-discard').click();
-  await page.waitForFunction(()=>document.querySelector('#note-draft').value.includes('pass'));
+  await page.waitForFunction(()=>document.querySelector('#note-draft').value.includes('sample/core/a'));
   const latest=await page.locator('#note-draft').inputValue();
   // Optional editing remains available after a version conflict.
   await page.locator('#note-draft').evaluate(a=>a.closest('details').open=true);

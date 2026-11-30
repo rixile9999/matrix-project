@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeVerdict, needsRun, reviewPlan, chooseTests, submitPlan, replyRoute, learningStanding, publishesChild, acceptsAgent, noteHome, exampleMayRun } from '../verified.mjs';
+import { gradeVerdict, needsRun, reviewPlan, chooseTests, submitPlan, replyRoute, learningStanding, publishesChild, acceptsAgent, noteHome, exampleMayRun, lessonsAreDue, noteEntry, progressListed } from '../verified.mjs';
 
 // The decisions are proved in frontend/shared/Server.scala (laws in frontend/verification/ServerLaws.scala). These checks cover only
 // the generated facade: plain JS values in, the expected JS shape out, once per outcome kind. They do not restate the rules.
@@ -53,4 +53,14 @@ test('noteHome and exampleMayRun: plain facts in, one word or boolean out; an un
   assert.deepEqual([noteHome({ ...generated, kind: 'executed' }), noteHome({ ...generated, kind: 'logged' }), noteHome(generated), noteHome({ ...generated, held: 0 }), noteHome({ ...generated, unsolvedAnswer: true })], ['canonical', 'canonical', 'canonical', 'pending', 'nowhere']);
   assert.deepEqual([exampleMayRun(generated), exampleMayRun({ ...generated, screened: false }), exampleMayRun({ ...generated, kind: 'logged' })], [true, false, false]);
   assert.throws(() => noteHome({ ...generated, kind: 'draft' }), /unknown note item/);
+});
+test('taught items, lessonsAreDue, noteEntry and progressListed: plain values in, one word or boolean out; unknown words are refused', () => {
+  const taught = { kind: 'taught', recorded: true, unsolvedAnswer: false, code: true, screened: true, checked: 1, ran: true, compiled: true, held: 1 };
+  assert.deepEqual([noteHome(taught), noteHome({ ...taught, held: 0 }), noteHome({ ...taught, recorded: false }), noteHome({ ...taught, unsolvedAnswer: true })], ['canonical', 'pending', 'nowhere', 'nowhere']);
+  assert.deepEqual([exampleMayRun(taught), exampleMayRun({ ...taught, recorded: false })], [true, false]);
+  assert.throws(() => noteHome({ ...taught, recorded: undefined }), /needs 'recorded'/);
+  assert.deepEqual([lessonsAreDue({ passed: true, root: true, hasLessons: false }), lessonsAreDue({ passed: true, root: true, hasLessons: true })], [true, false]);
+  assert.deepEqual(['drilled', 'session-ended', 'lessons', 'asked'].map(noteEntry), ['line', 'progress', 'lessons', 'none']);
+  assert.throws(() => noteEntry('posed'), /unknown note event/);
+  assert.deepEqual([progressListed({ worked: true, passed: false }), progressListed({ worked: true, passed: true })], [true, false]);
 });

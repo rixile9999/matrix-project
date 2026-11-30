@@ -110,7 +110,7 @@ test('session end is idempotent and starts automatic notes without a selected pr
  await f.handler.poll();
  const events=readFileSync(join(f.dir,'log.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(events.filter(e=>e.event==='session-ended').length,1);
- const status=await(await fetch(f.url+'/api/coach/notes-status')).json();assert.ok(status.note.saved.includes('Why?'));assert.ok(!status.note.saved.includes('unverified material'));
+ const status=await(await fetch(f.url+'/api/coach/notes-status')).json();assert.ok(status.note.saved.includes('- 진행 중 · '));assert.ok(!status.note.saved.includes('Why?'));assert.ok(!status.note.saved.includes('unverified material'));
  assert.equal((await f.post('notes-generate',{})).status,404);
  assert.equal((await f.post('session-ended',{}, {'x-study-coach':'bad'})).status,403);
 });
