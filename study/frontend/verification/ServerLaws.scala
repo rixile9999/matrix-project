@@ -290,4 +290,56 @@ object ServerLaws {
   def aListedChoiceIsAccepted(effortGiven: Boolean): Boolean = {
     acceptsAgent(AgentFacts(true,true,true,effortGiven,effortGiven))
   }.ensuring((r: Boolean)=>r)
+
+  // ---- where an item of the day's notes goes ----
+  def anExecutedRecordIsAlwaysCanonical(): Boolean = {
+    place(Executed())==Canonical()
+  }.ensuring((r: Boolean)=>r)
+  def aLoggedFactIsAlwaysCanonical(): Boolean = {
+    place(Logged())==Canonical()
+  }.ensuring((r: Boolean)=>r)
+  def anUnsolvedAnswerGoesNowhere(g: Generated): Boolean = {
+    require(g.unsolvedAnswer)
+    place(g)==Nowhere()
+  }.ensuring((r: Boolean)=>r)
+  def anUnsolvedAnswerIsNeverRun(g: Generated): Boolean = {
+    require(g.unsolvedAnswer)
+    !mayRun(g)
+  }.ensuring((r: Boolean)=>r)
+  def unscreenedTextIsNeverRun(g: Generated): Boolean = {
+    require(!g.screened)
+    !mayRun(g)
+  }.ensuring((r: Boolean)=>r)
+  def unscreenedTextIsNeverCanonical(g: Generated): Boolean = {
+    require(!g.screened)
+    place(g)!=Canonical()
+  }.ensuring((r: Boolean)=>r)
+  def proseIsNeverRun(g: Generated): Boolean = {
+    require(!g.code)
+    !mayRun(g)
+  }.ensuring((r: Boolean)=>r)
+  def generatedMaterialIsCanonicalOnlyAfterAnExecution(g: Generated): Boolean = {
+    require(place(g)==Canonical())
+    g.ran
+  }.ensuring((r: Boolean)=>r)
+  def generatedMaterialIsCanonicalOnlyWhenItCompiled(g: Generated): Boolean = {
+    require(place(g)==Canonical())
+    g.compiled
+  }.ensuring((r: Boolean)=>r)
+  def generatedMaterialIsCanonicalOnlyWhenEveryCheckHeld(g: Generated): Boolean = {
+    require(place(g)==Canonical())
+    g.held==g.checked
+  }.ensuring((r: Boolean)=>r)
+  def generatedMaterialIsCanonicalOnlyWithACheck(g: Generated): Boolean = {
+    require(place(g)==Canonical())
+    g.checked>0
+  }.ensuring((r: Boolean)=>r)
+  def anExecutedAndHeldExampleIsCanonical(g: Generated): Boolean = {
+    require(!g.unsolvedAnswer && mayRun(g) && g.ran && g.compiled && g.held==g.checked)
+    place(g)==Canonical()
+  }.ensuring((r: Boolean)=>r)
+  def unverifiedMaterialIsKeptPending(g: Generated): Boolean = {
+    require(!g.unsolvedAnswer && !verified(g))
+    place(g)==Pending()
+  }.ensuring((r: Boolean)=>r)
 }

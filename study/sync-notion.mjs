@@ -46,8 +46,15 @@ function chunkText(str, max = 1900) {
 	return out.length ? out : [''];
 }
 
+// Backslash escapes (CommonMark: a backslash before ASCII punctuation is that character, literally). An escaped character is masked
+// by a private-use code point while the inline markup is read, so `\*` never opens emphasis and `\[` never opens a link.
+const ESCAPABLE = /\\([!-/:-@[-`{-~])/g;
+const MASK_BASE = 0xe000;
+const mask = (text) => text.replace(ESCAPABLE, (_, ch) => String.fromCharCode(MASK_BASE + ch.charCodeAt(0)));
+const unmask = (text, literal = false) => text.replace(/[\ue021-\ue07e]/g, (ch) => (literal ? '\\' : '') + String.fromCharCode(ch.charCodeAt(0) - MASK_BASE));
+
 function parseRichText(input) {
-	const text = input.replace(/<br\s*\/?>/gi, '\n').replace(/\\\|/g, '|');
+	const text = mask(input).replace(/<br\s*\/?>/gi, '\n');
 	const tokens = [];
 	const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
 	let last = 0;
@@ -57,7 +64,8 @@ function parseRichText(input) {
 		if (tok.startsWith('**')) {
 			pushSegment(tokens, tok.slice(2, -2), { bold: true });
 		} else if (tok.startsWith('`')) {
-			pushSegment(tokens, tok.slice(1, -1), { code: true });
+			// Inside a code span a backslash is just a backslash.
+			pushSegment(tokens, tok.slice(1, -1), { code: true }, null, true);
 		} else if (tok.startsWith('*')) {
 			pushSegment(tokens, tok.slice(1, -1), { italic: true });
 		} else if (tok.startsWith('[')) {
@@ -70,7 +78,8 @@ function parseRichText(input) {
 	return tokens.length ? tokens : [{ type: 'text', text: { content: '' } }];
 }
 
-function pushSegment(arr, content, annotations, linkUrl = null) {
+function pushSegment(arr, content, annotations, linkUrl = null, code = false) {
+	content = unmask(content, code);
 	if (!content) return;
 	for (const part of chunkText(content)) {
 		const item = {
@@ -100,6 +109,13 @@ function splitTableRow(line) {
 	cells.push(cur.trim());
 	return cells;
 }
+
+// A fence of N backticks closes only on a line of at least N backticks, so output that quotes a shorter fence stays inside the block.
+const fenceOpen = (trimmed) => {
+	const m = /^(`{3,})(.*)$/.exec(trimmed);
+	return m ? { length: m[1].length, lang: mapLang(m[2]) } : null;
+};
+const fenceCloses = (trimmed, length) => new RegExp('^`{' + length + ',}\\s*$').test(trimmed);
 
 export function markdownToNotion(md, fallbackTitle) {
 	const lines = md.replace(/\r\n/g, '\n').split('\n').filter(line=>!/^<!-- study:auto-note [a-f0-9]{64} -->$/.test(line));
@@ -139,11 +155,12 @@ export function markdownToNotion(md, fallbackTitle) {
 				prevPayload.children = prevPayload.children ?? [];
 
 				const trimmed = line.trim();
-				if (trimmed.startsWith('```')) {
-					const lang = mapLang(trimmed.slice(3));
+				const nestedFence = fenceOpen(trimmed);
+				if (nestedFence) {
+					const lang = nestedFence.lang;
 					const codeLines = [];
 					idx++;
-					while (idx < lines.length && !lines[idx].trim().startsWith('```')) {
+					while (idx < lines.length && !fenceCloses(lines[idx].trim(), nestedFence.length)) {
 						codeLines.push(lines[idx].replace(new RegExp(`^ {0,${indent}}`), ''));
 						idx++;
 					}
@@ -267,11 +284,12 @@ export function markdownToNotion(md, fallbackTitle) {
 			continue;
 		}
 
-		if (trimmed.startsWith('```')) {
-			const lang = mapLang(trimmed.slice(3));
+		const opening = fenceOpen(trimmed);
+		if (opening) {
+			const lang = opening.lang;
 			const codeLines = [];
 			i++;
-			while (i < lines.length && !lines[i].trim().startsWith('```')) {
+			while (i < lines.length && !fenceCloses(lines[i].trim(), opening.length)) {
 				codeLines.push(lines[i]);
 				i++;
 			}

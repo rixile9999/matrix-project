@@ -26,12 +26,25 @@ object Coach {
   def noteKind(k: Kind): Boolean=k==ReadNote() || k==FinishStudy() || k==SaveNote() || k==RetryNotes()
   sealed abstract class Pending
   case class Idle() extends Pending
-  case class Waiting(ticket: BigInt, kind: Kind, frame: Frame, provider: String, model: String, effort: String, target: String, note: Note) extends Pending
+  case class Waiting(ticket: BigInt, kind: Kind, frame: Frame, provider: String, model: String, effort: String, target: String, note: Note, stage: String) extends Pending
+  /** What the server reports it is doing for the one request in flight; "" until it has said. */
+  def knownStage(s: String): Boolean = s=="saving" || s=="grading" || s=="coach" || s=="checking"
+  def stageValid(s: String): Boolean = s=="" || knownStage(s)
+  /** Only requests the learner waits on for a result report a stage. */
+  def stageKind(k: Kind): Boolean = k==Submit() || k==Feedback() || k==Chat() || k==Child() || k==Example()
+  /** The first step a request of this kind takes, shown before the server has reported one. */
+  def firstStage(k: Kind): String = k match {
+    case Submit() | Save()=>"saving"
+    case Feedback() | Chat() | Child() | Example()=>"coach"
+    case Load()=>"opening"
+    case _=>"notes"
+  }
+  def shownStage(w: Waiting): String = if(w.stage!="")w.stage else firstStage(w.kind)
   case class Model(frame: Frame, parents: Stack, provider: String, model: String, effort: String, serial: BigInt, pending: Pending, notice: String, note: Note)
   def initial: Model = Model(empty,Root(),"codex","","",0,Idle(),"",emptyNote)
   def valid(m: Model): Boolean = m.serial>=0 && (m.pending match {
     case Idle()=>true
-    case w: Waiting=>w.ticket==m.serial && w.frame.path==m.frame.path
+    case w: Waiting=>w.ticket==m.serial && w.frame.path==m.frame.path && stageValid(w.stage) && (w.stage=="" || stageKind(w.kind))
   })
   def dirty(m: Model): Boolean = m.frame.draft!=m.frame.saved
   def stackUnsaved(s: Stack): Boolean = s match {
@@ -72,6 +85,7 @@ object Coach {
   case class Reload() extends Msg
   case class EditNote(text: String) extends Msg
   case class ObservedNote(ticket: BigInt, note: Note) extends Msg
+  case class Stage(ticket: BigInt, stage: String) extends Msg
   case class DiscardNote() extends Msg
   case class NoteCompleted(ticket: BigInt, note: Note, message: String) extends Msg
   def nextMsg(m: Model): Msg = if(returnsToParent(m))Back() else Start(Load(),m.frame.nextProblem)
@@ -96,6 +110,10 @@ object Coach {
       case ObservedNote(ticket,note) if ticket==m.serial && ready(m)=>
         val next=if(m.note.markdown==m.note.saved)note else m.note.copy(status=note.status,error=note.error,pending=note.pending)
         Transition(m.copy(note=next),None())
+      case Stage(ticket,stage) if accepts(m,ticket) && knownStage(stage)=>m.pending match {
+        case w:Waiting if stageKind(w.kind)=>Transition(m.copy(pending=w.copy(stage=stage)),None())
+        case _=>Transition(m,None())
+      }
       case DiscardNote() if ready(m)=>Transition(m.copy(note=m.note.copy(markdown=m.note.saved)),None())
       case NoteCompleted(ticket,note,message) if accepts(m,ticket)=>m.pending match {
         case w:Waiting if noteKind(w.kind)=>Transition(m.copy(pending=Idle(),note=note,notice=message),None())
@@ -106,10 +124,10 @@ object Coach {
       case Attach(text)=>Transition(m.copy(frame=f.copy(selection=text)),None())
       case Agent(name,model,effort) if ready(m) && (name=="codex" || name=="claude" || name=="qwen" || name=="agy")=>Transition(m.copy(provider=name,model=model,effort=effort),None())
       case Reload() if ready(m) && f.path!=""=>
-        val w=Waiting(m.serial+1,Load(),f,m.provider,m.model,m.effort,f.path,m.note)
+        val w=Waiting(m.serial+1,Load(),f,m.provider,m.model,m.effort,f.path,m.note,"")
         Transition(m.copy(serial=m.serial+1,pending=w,notice=""),Request(w))
       case Start(k,target) if enabled(m,k) && !(k==Load() && target!=f.path && stackUnsaved(m.parents))=>
-        val w=Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,m.note)
+        val w=Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,m.note,"")
         Transition(m.copy(serial=m.serial+1,pending=w,notice=""),Request(w))
       case Completed(ticket,result,message) if accepts(m,ticket)=>m.pending match {
         case w: Waiting if !noteKind(w.kind)=>
@@ -121,7 +139,7 @@ object Coach {
             case Submit()=>
               val next=base.copy(frame=f.copy(saved=w.frame.draft,submission=result.submission,verdict=result.verdict,grade=result.grade,nextProblem=result.nextProblem,learningStatus=result.learningStatus))
               if(result.submission=="")Transition(next,None())else {
-                val feedback=Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"",m.note)
+                val feedback=Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"",m.note,"")
                 Transition(next.copy(serial=feedback.ticket,pending=feedback),Request(feedback))
               }
             case Feedback()=>Transition(base.copy(frame=f.copy(dialogue=result.dialogue,nextProblem=result.nextProblem,learningStatus=result.learningStatus)),None())

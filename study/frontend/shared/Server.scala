@@ -179,4 +179,28 @@ object Server {
   def modelOk(f: AgentFacts): Boolean = !f.modelGiven || f.modelListed
   def effortOk(f: AgentFacts): Boolean = !f.effortGiven || (f.modelGiven && f.effortSupported)
   def acceptsAgent(f: AgentFacts): Boolean = f.providerKnown && modelOk(f) && effortOk(f)
+
+  // ---- where an item of the day's notes goes ----
+  /** What an item is. `Executed`: a record of an executed result (the output of an executed grading). `Logged`: a fact the log records.
+    * `Generated`: material a coach wrote. `unsolvedAnswer`: the problem is still unsolved and the item contains text of its answer.
+    * `code`: it has an example to run. `screened`: that text passed the generated-code screen. `checked`: result comments that can be
+    * checked. `ran`/`compiled`: it was run and its program compiled. `held`: how many of the checks held. */
+  sealed abstract class NoteItem
+  case class Executed() extends NoteItem
+  case class Logged() extends NoteItem
+  case class Generated(unsolvedAnswer: Boolean, code: Boolean, screened: Boolean, checked: BigInt, ran: Boolean, compiled: Boolean, held: BigInt) extends NoteItem
+  sealed abstract class Place
+  case class Canonical() extends Place
+  case class Pending() extends Place
+  case class Nowhere() extends Place
+
+  /** Only screened code with something to check, which is not an unsolved problem's answer, is ever executed. */
+  def mayRun(g: Generated): Boolean = g.code && g.screened && g.checked>0 && !g.unsolvedAnswer
+  /** Verified: it was executed, compiled, and every one of at least one checked result held. */
+  def verified(g: Generated): Boolean = mayRun(g) && g.ran && g.compiled && g.held==g.checked
+  def place(i: NoteItem): Place = i match {
+    case Executed()=>Canonical()
+    case Logged()=>Canonical()
+    case g: Generated=>if(g.unsolvedAnswer)Nowhere() else if(verified(g))Canonical() else Pending()
+  }
 }

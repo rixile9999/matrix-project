@@ -107,23 +107,31 @@ Only pass and fail are recorded, once each: `pNNN.reviewN.md` (`judge: tests`, a
 
 A `subproblem` reply may instead carry a `fact` (one minimal example of a syntax/API fact): no child is created, the example is archived as `.exampleN.md` (`kind: fact`), one `example` event is logged and the response stays on the same problem. `GET /api/coach/problems` also returns `review` (`{cards, notes}`: today's due cards and note dates), supplied by `drill.mjs`, zeros on any error.
 
+`GET /api/coach/progress`는 진행 중인 코치 작업 하나의 단계 `{stage}`만 준다. `saving`(답 저장), `grading`(테스트 실행), `coach`(코치 CLI 대기), `checking`(생성한 하위 문제의 모범답안·stub 실행), 쉬는 중이면 `''`. 다른 GET과 같은 Host/Origin 검사를 거치고 프롬프트·답·모델 출력은 담지 않는다. 단계는 `finally`에서 비운다. 모델 출력을 흘려 보내지 않는다. 코치 응답은 서버가 검증하기 전에는 화면에 닿지 않는다.
+
+`GET /api/coach/progress` returns only `{stage}` for the one coach operation in flight: `saving` (answer being stored), `grading` (tests running), `coach` (waiting for the coach CLI), `checking` (a generated sub-problem's reference and stub being executed), or `''` when idle. Same local Host/Origin checks as the other GET routes; no prompt, answer or model output. The stage is cleared in `finally`. Model text is never streamed: replies reach the browser only after the server has validated them. `saving` is a synchronous disk write, so in practice a poll sees `grading` or `coach` first.
+
 ## 노트와 Notion / Notes and Notion
 
 `auto-notes.mjs`는 `log.jsonl`의 새 기록을 감시한다. 루트 통과·세션 종료·하루 질문/오답 4건부터 기록된 사실을 날짜별 MD에 자동 추가하고 STATS를 갱신한다. 웹과 터미널이 같은 원본을 사용한다. 최초 활성화 전 기록은 소급 처리하지 않는다. 커서·작업·고정 전송본은 `.coach-notes/`에 보관해 재시작 후 이어 처리한다.
 
 The worker watches new log events. Root passes, session ends and more than three daily questions/errors trigger dated Markdown updates. Web and terminal share the same source. Initial activation skips historical events; persisted cursors, jobs and frozen snapshots resume after restarts.
 
-추가 설명은 기록에 남은 코치(없으면 Codex)가 저장된 MD를 참고해 자동 생성한다. 아직 실행·정답 검증기가 없으므로 `notes/YYYY-MM-DD.pending-<id>.md`에 분리하며 정식 복습 노트나 Notion에 자동 승격하지 않는다. 미저장 풀이를 수집하거나 제출을 통과로 추정하지 않는다. 정식 노트 수정은 선택 사항이며 버전 충돌 시 입력을 보존하고 저장을 거부한다.
+항목은 기록 뒤의 실제 자료에서 쓴다. 실행 채점한 제출은 한 항목이 된다(판정·`k/n`·제한시간 대비 풀이 시간·도움·실패한 사례 또는 첫 컴파일 오류 블록 몇 줄). 질문 항목에는 코치 답의 Scala 예문 중 **실행으로 확인된 것만** 붙는다. 예문은 텍스트 검사를 통과하고, 컴파일되고, 확인할 수 있는 결과 주석(`expr // lhs == rhs`, `val x = e // v`, `e // v`)이 하나 이상 있으며 전부 맞아야 한다. 정의·설명 같은 글은 이렇게 확인할 수 없어 대기에 남는다. 진행 중인 문제의 풀이 코드는 어디에도 보내지 않는다. 어디로 가는지는 증명한 규칙(`Server.place`)이 정하고 JS는 사실만 모은다.
 
-Additional material is generated using the recorded provider (Codex by default) and saved Markdown. No execution/correctness verifier is connected: generated material stays in separate pending files, outside canonical recall and Notion. Unsaved drafts are not collected and submissions do not imply passes. Optional corrections use optimistic version checks.
+추가 설명은 기록에 남은 코치(없으면 Codex)가 저장된 MD를 참고해 자동 생성한다. 확인되지 않은 자료는 `notes/YYYY-MM-DD.pending-<id>.md`에 분리하며 정식 복습 노트에는 넣지 않는다. 미저장 풀이를 수집하거나 제출을 통과로 추정하지 않는다. 정식 노트 수정은 선택 사항이며 버전 충돌 시 입력을 보존하고 저장을 거부한다.
 
-MD 저장 후 `sync-notion.mjs`로 자동 전송한다. `.env.local`의 자격 증명은 서버에만 둔다. 동일 날짜 페이지에 스냅샷을 순서대로 반영하고 실패하면 자동 재시도한다. Notion 오류·미설정은 이후 로컬 노트 저장을 막지 않는다. 화면에는 상태·수정·재시도만 남겼으며 생성·검토 승인·전송 버튼은 제거했다.
+Entries are written from the records behind each event. A submission graded by executed tests becomes one entry (verdict, `k/n`, solving time against the limit, help used, and the failing cases or the first compile-error block, a few lines). A question entry carries only the Scala examples from the coach's reply that **were executed**: they pass the generated-code text screen, compile, have at least one checkable result comment (`expr // lhs == rhs`, `val x = e // v`, `e // v`) and every checked one holds. Definitions and explanations cannot be checked this way and stay pending. An unsolved problem's answer code is sent nowhere. The proved rule `Server.place` decides where an item goes; JavaScript only gathers facts.
 
-Canonical snapshots sync automatically in order to the date-named Notion page. Credentials remain server-side. Failures retry automatically and never prevent subsequent local notes. The UI exposes status, optional corrections and retry; manual generation, review approval and publication controls are removed.
+Additional material is generated using the recorded provider (Codex by default) and saved Markdown. Unverified material is kept in separate pending files and never enters the canonical note or recall. Unsaved drafts are not collected and submissions do not imply passes. Optional corrections use optimistic version checks.
+
+MD 저장 후 `sync-notion.mjs`로 자동 전송한다. 날짜 페이지는 정식 노트 다음에 `코치 설명 · Coach notes` 구역 하나(그날의 대기 초안)를 붙인 것이다. 로컬 정식 노트와 암기 복습에는 이 구역이 없다. 페이지 내용이 달라지면(초안이 나중에 생기거나 직접 수정) 그날을 다시 보내며, 예전에 전송한 날도 다음 실행에서 따라잡는다. `.env.local`의 자격 증명은 서버에만 둔다. 동일 날짜 페이지에 스냅샷을 순서대로 반영하고 실패하면 자동 재시도한다. Notion 오류·미설정은 이후 로컬 노트 저장을 막지 않는다. 화면에는 상태·수정·재시도만 남겼으며 생성·검토 승인·전송 버튼은 제거했다.
+
+The date-named Notion page is the canonical note followed by one titled `코치 설명 · Coach notes` section holding that day's pending drafts; the local canonical note and recall never contain it. A day is synced again when its page changes (a draft appearing later, a direct edit), and days synced earlier catch up on the next run. Snapshots sync automatically and in order. Credentials remain server-side. Failures retry automatically and never prevent subsequent local notes. The UI exposes status, optional corrections and retry; manual generation, review approval and publication controls are removed.
 
 Notion에서만 추가한 내용은 다음 동기화에 유지되지 않는다. 새 블록 추가 후 기존 블록을 정리하므로 도중 실패하면 신·구 내용이 함께 남을 수 있다. 여러 API 호출은 트랜잭션이 아니며, 서버 하나가 운영 상태를 관리해야 한다. 경계 검사는 임시 파일·대체 API를 사용하므로 실제 Notion 쓰기 성공을 주장하지 않는다.
 
-Notion-only edits are replaced by the next Markdown snapshot. New blocks append before old blocks are archived; partial failure can leave mixed content until retry. API calls are not transactional, and one server owns the worker state. Tests use temporary files and simulated APIs, not real Notion writes.
+Text copied from records is backslash-escaped in the note (`def pure\[A\]`); `sync-notion.mjs` reads CommonMark backslash escapes and long code fences, so Notion shows the original characters. Notion-only edits are replaced by the next Markdown snapshot. New blocks append before old blocks are archived; partial failure can leave mixed content until retry. API calls are not transactional, and one server owns the worker state. Tests use temporary files and simulated APIs, not real Notion writes.
 
 ## 예제 보관 / Example archive
 

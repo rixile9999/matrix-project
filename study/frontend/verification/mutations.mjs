@@ -62,10 +62,36 @@ const mutants=[
   {name:'agent-changes-while-a-request-is-waiting',file:'shared/Coach.scala',edits:[['case Agent(name,model,effort) if ready(m) && (','case Agent(name,model,effort) if (']]},
   {name:'agent-accepts-an-unknown-provider-name',file:'shared/Coach.scala',edits:[['case Agent(name,model,effort) if ready(m) && (name=="codex" || name=="claude" || name=="qwen" || name=="agy")=>','case Agent(name,model,effort) if ready(m)=>']]},
   {name:'agent-drops-the-chosen-model',file:'shared/Coach.scala',edits:[['m.copy(provider=name,model=model,effort=effort)','m.copy(provider=name,model="",effort=effort)']]},
-  {name:'feedback-forgets-the-chosen-model',file:'shared/Coach.scala',edits:[['Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"",m.note)','Waiting(m.serial+1,Feedback(),next.frame,m.provider,"",m.effort,"",m.note)']]},
+  {name:'feedback-forgets-the-chosen-model',file:'shared/Coach.scala',edits:[['Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"",m.note,"")','Waiting(m.serial+1,Feedback(),next.frame,m.provider,"",m.effort,"",m.note,"")']]},
   {name:'model-change-keeps-an-unsupported-effort',file:'shared/Coach.scala',edits:[['if(supported)KeepEffort() else','if(supported || !recommendedModel)KeepEffort() else']]},
   {name:'model-change-drops-a-supported-effort',file:'shared/Coach.scala',edits:[['if(supported)KeepEffort() else','if(supported && !recommendedModel)KeepEffort() else']]},
-  {name:'recommended-effort-for-any-model',file:'shared/Coach.scala',edits:[['else if(recommendedModel)RecommendedEffort()','else if(true)RecommendedEffort()']]}
+  {name:'recommended-effort-for-any-model',file:'shared/Coach.scala',edits:[['else if(recommendedModel)RecommendedEffort()','else if(true)RecommendedEffort()']]},
+  // The stage the server reports for the request in flight (Coach.Stage): a polled observation that may change only that request's stage.
+  {name:'stage-ignores-the-ticket',file:'shared/Coach.scala',edits:[['case Stage(ticket,stage) if accepts(m,ticket) && knownStage(stage)=>','case Stage(ticket,stage) if knownStage(stage)=>']]},
+  {name:'stage-changes-the-request-kind',file:'shared/Coach.scala',edits:[['Transition(m.copy(pending=w.copy(stage=stage)),None())','Transition(m.copy(pending=w.copy(stage=stage,kind=Chat())),None())']]},
+  {name:'stage-restores-the-requests-frame',file:'shared/Coach.scala',edits:[['Transition(m.copy(pending=w.copy(stage=stage)),None())','Transition(m.copy(frame=w.frame,pending=w.copy(stage=stage)),None())']]},
+  {name:'stage-restarts-the-serial',file:'shared/Coach.scala',edits:[['Transition(m.copy(pending=w.copy(stage=stage)),None())','Transition(m.copy(serial=m.serial+1,pending=w.copy(stage=stage,ticket=m.serial+1)),None())']]},
+  {name:'stage-is-dropped',file:'shared/Coach.scala',edits:[['Transition(m.copy(pending=w.copy(stage=stage)),None())','Transition(m,None())']]},
+  {name:'stage-accepts-an-unknown-name',file:'shared/Coach.scala',edits:[['case Stage(ticket,stage) if accepts(m,ticket) && knownStage(stage)=>','case Stage(ticket,stage) if accepts(m,ticket)=>']]},
+  {name:'stage-reaches-a-note-request',file:'shared/Coach.scala',edits:[['case w:Waiting if stageKind(w.kind)=>Transition(m.copy(pending=w.copy(stage=stage)),None())','case w:Waiting=>Transition(m.copy(pending=w.copy(stage=stage)),None())']]},
+  {name:'failure-keeps-the-request-and-its-stage',file:'shared/Coach.scala',edits:[['case Failed(ticket,message) if accepts(m,ticket)=>Transition(m.copy(pending=Idle(),notice=message),None())','case Failed(ticket,message) if accepts(m,ticket)=>Transition(m.copy(notice=message),None())']]},
+  {name:'feedback-inherits-the-submit-stage',file:'shared/Coach.scala',edits:[['Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"",m.note,"")','Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"",m.note,w.stage)']]},
+  {name:'request-starts-with-a-stage',file:'shared/Coach.scala',edits:[['Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,m.note,"")','Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,m.note,"coach")']]},
+  {name:'stage-hidden-by-the-first-step',file:'shared/Coach.scala',edits:[['def shownStage(w: Waiting): String = if(w.stage!="")w.stage else firstStage(w.kind)','def shownStage(w: Waiting): String = firstStage(w.kind)']]},
+  {name:'submit-begins-at-the-coach',file:'shared/Coach.scala',edits:[['case Submit() | Save()=>"saving"','case Save()=>"saving"\n    case Submit()=>"coach"']]},
+  // Where an item of the day's notes goes (Server.place): executed records and logged facts stay, generated material needs an execution.
+  {name:'note-executed-record-leaves-the-canonical-note',file:'shared/Server.scala',edits:[['case Executed()=>Canonical()','case Executed()=>Pending()']]},
+  {name:'note-logged-fact-leaves-the-canonical-note',file:'shared/Server.scala',edits:[['case Logged()=>Canonical()','case Logged()=>Pending()']]},
+  {name:'note-publishes-an-unsolved-answer',file:'shared/Server.scala',edits:[['if(g.unsolvedAnswer)Nowhere() else','if(false)Nowhere() else']]},
+  {name:'note-runs-an-unsolved-answer',file:'shared/Server.scala',edits:[['g.checked>0 && !g.unsolvedAnswer','g.checked>0']]},
+  {name:'note-runs-unscreened-text',file:'shared/Server.scala',edits:[['g.code && g.screened && g.checked>0','g.code && g.checked>0']]},
+  {name:'note-runs-prose',file:'shared/Server.scala',edits:[['g.code && g.screened && g.checked>0','g.screened && g.checked>0']]},
+  {name:'note-promotes-an-unexecuted-example',file:'shared/Server.scala',edits:[['mayRun(g) && g.ran && g.compiled','mayRun(g) && g.compiled']]},
+  {name:'note-promotes-an-uncompiled-example',file:'shared/Server.scala',edits:[['mayRun(g) && g.ran && g.compiled','mayRun(g) && g.ran']]},
+  {name:'note-promotes-a-failed-check',file:'shared/Server.scala',edits:[['g.compiled && g.held==g.checked','g.compiled && g.held>0']]},
+  {name:'note-promotes-an-unchecked-example',file:'shared/Server.scala',edits:[['g.checked>0 &&','g.checked>=0 &&']]},
+  {name:'note-withholds-a-verified-example',file:'shared/Server.scala',edits:[['else if(verified(g))Canonical() else Pending()','else Pending()']]},
+  {name:'note-loses-unverified-material',file:'shared/Server.scala',edits:[['else Pending()\n','else Nowhere()\n']]}
 ];
 // A mutant's fate depends only on its target, the laws over that target and the toolchain settings, so a recorded rejection stays
 // valid until one of those changes. Independent mutants run side by side, each in its own temporary copy.

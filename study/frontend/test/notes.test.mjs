@@ -29,7 +29,7 @@ test('rendered Markdown and automatic note/Notion flow preserve sources and reje
   await page.waitForFunction(()=>document.querySelector('#coach-dialogue').textContent.includes('Review this draft'));
   await page.locator('#coach-finish').click();
   await page.getByRole('link',{name:'Open in Notion',exact:true}).waitFor();
-  assert.ok(synced.includes('What does the claim mean?'));assert.ok(!synced.includes('미해결 질문'));assert.equal(syncs,1);
+  assert.ok(synced.includes('What does the claim mean?'));const section=synced.indexOf('## 코치 설명 · Coach notes');assert.ok(section>synced.indexOf('What does the claim mean?'));assert.ok(synced.indexOf('미해결 질문')>section);assert.equal(syncs,1);
   await page.waitForFunction(()=>document.querySelector('#note-pending').textContent.includes('미해결 질문'));
   assert.ok(!(await page.locator('#note-preview').textContent()).includes('study:auto-note'));
   const saved=await page.locator('#note-draft').inputValue();

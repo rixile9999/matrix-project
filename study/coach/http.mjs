@@ -29,6 +29,8 @@ const frontMatter = (chosen, quote = text => text) => (chosen.model ? '\nmodel: 
 // (`discovery` may set `home` and the `agy` executable). The catalogue is read here; whether a request may use it is the verified `acceptsAgent`.
 export function createCoachHandler(directory, { ask = askCoach, notes = {}, review = nobody, grader = {}, agents, discovery = {} } = {}) {
   const root = realpathSync(directory), token = randomUUID();let busy=false;
+  // What the one operation in flight is doing, for the screen's wait indicator: 'saving', 'grading', 'coach', 'checking', or '' when idle.
+  let stage='';
   const catalogue = agents ?? createCatalogue(discovery);
   const loadAgents = async () => { try { const found = await catalogue(); return PROVIDER_IDS.map(id => found.find(entry => entry?.id === id) ?? emptyAgent(id)); } catch { return emptyCatalogue(); } };
   const agentOf = async b => {
@@ -98,6 +100,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
     const tests=existing.exists?null:testsFor(path,problem);
     let result=null,source='';
     if(needsRun(review,tests!==null)){
+      stage='grading';
       const folder=path.split('/')[0],project=tests.kind==='scala'&&existsSync(safe(folder+'/project.scala'))?safe(folder+'/project.scala'):'';
       source=read(answer);
       result=await runTests({kind:tests.kind,testsPath:safe(tests.path),projectPath:project,body:document(source).text,verified:/^true\b/.test(document(problem).metadata.verified??''),signal,run:grader.run,timeoutMs:grader.timeoutMs,executables:grader.executables});
@@ -135,6 +138,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
         send(res,200,{token,problems:problems.sort(),providers:[...PROVIDER_IDS],agents:await loadAgents(),notionConfigured:noteService.configured(),review:due});return true;
       }
       if(req.method==='GET'&&url.pathname==='/api/coach/notes-status'){send(res,200,{note:noteService.read()});return true;}
+      if(req.method==='GET'&&url.pathname==='/api/coach/progress'){send(res,200,{stage});return true;}
       if(req.method!=='POST')fail(405,'Method not allowed');
       if(req.headers['x-study-coach']!==token)fail(403,'Invalid request token');
       const b=await body(req);if(!b||typeof b!=='object')fail(400,'Invalid request');
@@ -178,6 +182,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
             feedback=document(cached);
             if(feedback.metadata.answerHash!==hash(source)||feedback.metadata.problemHash!==hash(current.problem))fail(409,'Feedback belongs to a different submission revision');
           }else{
+            stage='coach';
             const reply=await ask({provider:b.provider,model:chosen.model,effort:chosen.effort,action:'feedback',problem:current.problem,draft:text,message:b.language==='ko'?'제출한 답안의 실행 결과를 짚어 짧게 피드백해. 새 문제는 내지 말고 한국어로 답해.':'Give short feedback on the saved answer and its executed result. Pose no new problem. Answer in English.',workHistory:checkpoint?.evidence??'',grading:gradingText(b.answer),selection:'',history:current.dialogue?[{role:'user',content:current.dialogue.slice(-16000)}]:[]},{signal:controller.signal});
             controller.signal.throwIfAborted();
             if(read(b.path)!==current.problem||read(b.answer)!==source||read(base+'.chat.md')!==current.dialogue)fail(409,'Submission context changed while feedback was pending');
@@ -191,6 +196,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
         }
         const checkpoint=work.context(b.path,b.work,b.draft,current.problem);
         if(url.pathname==='/api/coach/submit'){
+          stage='saving';
           if(!b.draft.trim()||!/^[-a-zA-Z0-9]{16,80}$/.test(b.requestId??''))fail(400,'Invalid submission');
           const rows=events();
           let timing=checkpoint?{time:(checkpoint.workMs/1000).toFixed(3)+'s',workMs:checkpoint.workMs,coachMs:checkpoint.coachMs,awayMs:checkpoint.awayMs,limitMs:limitMillis(current.problem),overLimit:limitMillis(current.problem)>0&&checkpoint.workMs>limitMillis(current.problem),workSession:checkpoint.session,workSeq:checkpoint.seq,attempt:checkpoint.attempt}:{time:'unknown'};
@@ -232,6 +238,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
           send(res,200,{frame:{...current,...learning.standing({path:b.path,rows:looseEvents()}),submission:destination,verdict:graded.verdict,grade:graded.grade},message:(repeated?'Already submitted / 이미 제출한 답: ':'Submitted · requesting feedback / 제출됨 · 피드백 요청 중: ')+destination});return true;
         }
         if(url.pathname!=='/api/coach/ask')fail(404,'Not found');
+        stage='coach';
         const reply=await ask({provider:b.provider,model:chosen.model,effort:chosen.effort,action:b.action,problem:current.problem,draft:b.draft,message:b.message,selection:b.selection,workHistory:checkpoint?.evidence??'',
           grading:b.action==='subproblem'&&current.submission?gradingText(current.submission):'',
           history:current.dialogue?[{role:'user',content:current.dialogue.slice(-16000)}]:[]},{signal:controller.signal});
@@ -268,6 +275,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
             while(['.md','.proposal.md','.tests.scala'].some(ext=>existsSync(safe(parent+'.'+n+ext))))n++;
             path=parent+'.'+n+'.md';
             const folder=b.path.split('/')[0],project=existsSync(safe(folder+'/project.scala'))?safe(folder+'/project.scala'):'';
+            stage='checking';
             verified=await verifySubproblem({id:stamp(path).id,sub:screened.value,projectPath:project,signal:controller.signal,run:grader.run,timeoutMs:grader.childTimeoutMs,executables:grader.executables});
             controller.signal.throwIfAborted();
             if(!unchanged())fail(409,'Context changed while the smaller problem was verified; retry.');
@@ -296,7 +304,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
         }
         void noteService.poll();
         send(res,200,{frame:frame(child??b.path),message:fact?'Syntax example saved / 문법 예제 저장됨: '+examplePath:examplePath?'Example saved / 예제 저장됨: '+examplePath:child?'Smaller problem / 하위 문제':b.action==='subproblem'?'Hint only / 힌트만':''});return true;
-      } finally {busy=false;res.removeListener('close',abort);}
+      } finally {busy=false;stage='';res.removeListener('close',abort);}
     }catch(error){send(res,error.status??502,{error:error.message});return true;}
   };
   return Object.assign(handler,{start:noteService.start,poll:noteService.poll,close:noteService.close});

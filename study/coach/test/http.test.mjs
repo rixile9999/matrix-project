@@ -443,3 +443,46 @@ test('a generated smaller problem and its posed line carry the choice; without o
  assert.deepEqual([events(f)[0].event,events(f)[0].model,events(f)[0].effort],['posed','gpt-test-b','medium']);
  await f.post('ask',{...stuck(f),...frame});assert.ok(readFileSync(join(f.dir,'scala/p001.2.md'),'utf8').includes('source: coach\nprovider: codex\nverified: true\n'));
 });
+test('the progress endpoint names the stage of the one operation in flight, only that, and is empty after success, failure and disconnect',async t=>{
+ // A pause point: the fake enters it, the test looks, then releases it (or the client leaves and aborts it).
+ const point=()=>{let enter,release;const entered=new Promise(r=>enter=r),released=new Promise(r=>release=r);return {entered,release,hold:signal=>{enter();return new Promise((resolve,reject)=>{released.then(resolve);signal?.addEventListener('abort',()=>reject(Error('cancelled')),{once:true});});}};};
+ const gates={};let reply=()=>({message:'Because.'});
+ const run=async(command,args,options)=>{
+  const answer=readFileSync(join(options.cwd,'answer.scala'),'utf8');await gates.run?.hold();
+  return answer.includes('???')?{code:0,output:'FAIL  a\nFAIL  b\n0/2\n'}:{code:0,output:'PASS  a\nPASS  b\n2/2\n'};
+ };
+ const f=await fixture(t,async(request,{signal})=>{await gates.ask?.hold(signal);if(reply instanceof Error)throw reply;return reply(request);},{grader:{run}});
+ writeFileSync(join(f.dir,'scala/p001.tests.scala'),'// root tests');
+ const progress=async()=>{const r=await fetch(f.url+'/api/coach/progress');assert.equal(r.status,200);return r.json();};
+ const idle=async()=>{for(let i=0;i<200;i++){if((await progress()).stage==='')return;await new Promise(r=>setTimeout(r,10));}assert.fail('stage did not clear');};
+ const reopen=async()=>(await(await f.post('open',{path:'scala/p001.md'})).json()).frame;
+ assert.deepEqual(await progress(),{stage:''});
+ const foreign=await fetch(f.url+'/api/coach/progress',{headers:{origin:'https://evil.example'}});assert.equal(foreign.status,403);assert.deepEqual(Object.keys(await foreign.json()),['error']);
+ // grading: the tests are running; a second operation is refused without touching the stage
+ gates.run=point();
+ const submitting=f.post('submit',{...f.frame,draft:'answer',provider:'codex',requestId:'progress-submit-123456'});
+ await gates.run.entered;assert.deepEqual(await progress(),{stage:'grading'});
+ assert.equal((await f.post('ask',{...f.frame,provider:'codex',action:'chat',message:'Why?',draft:'answer'})).status,409);assert.deepEqual(await progress(),{stage:'grading'});
+ gates.run.release();const saved=await(await submitting).json();assert.equal(saved.frame.verdict,'pass');assert.deepEqual(await progress(),{stage:''});
+ // feedback: waiting for the coach
+ gates.ask=point();
+ const feedback=f.post('feedback',{...f.frame,provider:'codex',draft:'answer',answer:saved.frame.submission,language:'en'});
+ await gates.ask.entered;assert.deepEqual(await progress(),{stage:'coach'});gates.ask.release();assert.equal((await feedback).status,200);assert.deepEqual(await progress(),{stage:''});
+ // a smaller problem: the coach, then the generated reference and stub being executed
+ reply=()=>({message:'Start with the empty case.',subproblem:SUB});
+ gates.ask=point();gates.run=point();
+ const smaller=f.post('ask',{...stuck(f),...await reopen()});
+ await gates.ask.entered;assert.deepEqual(await progress(),{stage:'coach'});gates.ask.release();
+ await gates.run.entered;assert.deepEqual(await progress(),{stage:'checking'});gates.run.release();
+ const child=await(await smaller).json();assert.equal(child.frame.path,'scala/p001.1.md');assert.deepEqual(await progress(),{stage:''});
+ // failure clears it
+ reply=new Error('provider unavailable');gates.ask=point();gates.run=undefined;
+ const failing=f.post('ask',{...await reopen(),provider:'codex',action:'chat',message:'Why?',draft:'answer'});
+ await gates.ask.entered;assert.deepEqual(await progress(),{stage:'coach'});gates.ask.release();assert.equal((await failing).status,502);assert.deepEqual(await progress(),{stage:''});
+ // so does a client that leaves; the slot is free again afterwards
+ gates.ask=point();const config=await(await fetch(f.url+'/api/coach/problems')).json(),controller=new AbortController();
+ const leaving=fetch(f.url+'/api/coach/ask',{method:'POST',signal:controller.signal,headers:{'content-type':'application/json','x-study-coach':config.token},body:JSON.stringify({...await reopen(),provider:'codex',action:'chat',message:'Why?',draft:'answer'})}).catch(()=>{});
+ await gates.ask.entered;assert.deepEqual(await progress(),{stage:'coach'});controller.abort();await leaving;await idle();
+ reply=()=>({message:'Because.'});gates.ask=undefined;
+ assert.equal((await f.post('ask',{...await reopen(),provider:'codex',action:'chat',message:'Why?',draft:'answer'})).status,200);assert.deepEqual(await progress(),{stage:''});
+});

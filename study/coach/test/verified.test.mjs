@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeVerdict, needsRun, reviewPlan, chooseTests, submitPlan, replyRoute, learningStanding, publishesChild, acceptsAgent } from '../verified.mjs';
+import { gradeVerdict, needsRun, reviewPlan, chooseTests, submitPlan, replyRoute, learningStanding, publishesChild, acceptsAgent, noteHome, exampleMayRun } from '../verified.mjs';
 
 // The decisions are proved in frontend/shared/Server.scala (laws in frontend/verification/ServerLaws.scala). These checks cover only
 // the generated facade: plain JS values in, the expected JS shape out, once per outcome kind. They do not restate the rules.
@@ -47,4 +47,10 @@ test('learningStanding and publishesChild: one call per outcome kind, shapes onl
 test('acceptsAgent: plain booleans in, one boolean out', () => {
   const given = { providerKnown: true, modelGiven: true, modelListed: true, effortGiven: true, effortSupported: true };
   assert.deepEqual([acceptsAgent(given), acceptsAgent({ ...given, effortSupported: false }), acceptsAgent({ ...given, providerKnown: false })], [true, false, false]);
+});
+test('noteHome and exampleMayRun: plain facts in, one word or boolean out; an unknown kind is refused', () => {
+  const generated = { kind: 'generated', unsolvedAnswer: false, code: true, screened: true, checked: 1, ran: true, compiled: true, held: 1 };
+  assert.deepEqual([noteHome({ ...generated, kind: 'executed' }), noteHome({ ...generated, kind: 'logged' }), noteHome(generated), noteHome({ ...generated, held: 0 }), noteHome({ ...generated, unsolvedAnswer: true })], ['canonical', 'canonical', 'canonical', 'pending', 'nowhere']);
+  assert.deepEqual([exampleMayRun(generated), exampleMayRun({ ...generated, screened: false }), exampleMayRun({ ...generated, kind: 'logged' })], [true, false, false]);
+  assert.throws(() => noteHome({ ...generated, kind: 'draft' }), /unknown note item/);
 });

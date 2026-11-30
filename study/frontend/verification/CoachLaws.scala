@@ -136,6 +136,58 @@ object CoachLaws {
   def anUnsupportedEffortOnAnotherModelFallsBackToTheDefault(): Boolean = {
     afterModelChange(false,false)==DefaultEffort()
   }.ensuring((r: Boolean)=>r)
+  def aStaleOrIdleStageChangesNothing(m: Model, ticket: BigInt, stage: String): Boolean = {
+    require(valid(m) && !accepts(m,ticket))
+    update(m,Stage(ticket,stage))==Transition(m,None())
+  }.ensuring((r: Boolean)=>r)
+  def aStageNeverTouchesTheWorkspaceOrTheRequest(m: Model, ticket: BigInt, stage: String): Boolean = {
+    require(valid(m))
+    val t=update(m,Stage(ticket,stage))
+    t.effect==None() && t.model.frame==m.frame && t.model.parents==m.parents && t.model.serial==m.serial && t.model.provider==m.provider &&
+      t.model.model==m.model && t.model.effort==m.effort && t.model.notice==m.notice && t.model.note==m.note && (m.pending match {
+        case w:Waiting=>t.model.pending match {
+          case v:Waiting=>v.ticket==w.ticket && v.kind==w.kind && v.frame==w.frame && v.provider==w.provider && v.model==w.model && v.effort==w.effort && v.target==w.target && v.note==w.note
+          case _=>false
+        }
+        case _=>t.model.pending==m.pending
+      })
+  }.ensuring((r: Boolean)=>r)
+  def theNamedRequestShowsTheReportedStage(m: Model, ticket: BigInt, stage: String): Boolean = {
+    require(valid(m) && accepts(m,ticket) && knownStage(stage) && (m.pending match {case w:Waiting=>stageKind(w.kind);case _=>false}))
+    update(m,Stage(ticket,stage)).model.pending match {
+      case w:Waiting=>w.stage==stage && shownStage(w)==stage
+      case _=>false
+    }
+  }.ensuring((r: Boolean)=>r)
+  def anUnknownStageIsIgnored(m: Model, ticket: BigInt, stage: String): Boolean = {
+    require(valid(m) && !knownStage(stage))
+    update(m,Stage(ticket,stage))==Transition(m,None())
+  }.ensuring((r: Boolean)=>r)
+  def aStageOnlyReachesRequestsThatReportOne(m: Model, ticket: BigInt, stage: String): Boolean = {
+    require(valid(m) && accepts(m,ticket) && (m.pending match {case w:Waiting=> !stageKind(w.kind);case _=>false}))
+    update(m,Stage(ticket,stage))==Transition(m,None())
+  }.ensuring((r: Boolean)=>r)
+  def aFinishedRequestLeavesNoStage(m: Model, msg: Msg): Boolean = {
+    require(valid(m) && (msg match {case Completed(ticket,_,_)=>accepts(m,ticket);case Failed(ticket,_)=>accepts(m,ticket);case Cancel()=>true;case _=>false}))
+    update(m,msg).model.pending match {
+      case Idle()=>true
+      case w:Waiting=>w.stage==""
+    }
+  }.ensuring((r: Boolean)=>r)
+  def aNewRequestStartsWithoutAStage(m: Model, kind: Kind, target: String): Boolean = {
+    require(valid(m) && ready(m))
+    update(m,Start(kind,target)).model.pending match {
+      case Idle()=>true
+      case w:Waiting=>w.stage==""
+    }
+  }.ensuring((r: Boolean)=>r)
+  def beforeAnyReportTheFirstStepIsShown(m: Model, kind: Kind, target: String): Boolean = {
+    require(valid(m))
+    update(m,Start(kind,target)).effect match {
+      case Request(w)=>shownStage(w)==firstStage(kind) && (kind!=Submit() || shownStage(w)=="saving") && (!(kind==Chat() || kind==Child() || kind==Example() || kind==Feedback()) || shownStage(w)=="coach")
+      case _=>true
+    }
+  }.ensuring((r: Boolean)=>r)
   def waitingDoesNotConsumeSolvingTime(c: Work.Clock, now: BigInt): Boolean = {
     require(Work.valid(c) && now>=0 && c.mode!=Work.Working())
     Work.advance(c,now).work==c.work

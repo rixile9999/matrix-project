@@ -65,6 +65,17 @@ object Exports {
     val effortSupported: Boolean = js.native
   }
 
+  @js.native trait ItemFacts extends js.Object {
+    val kind: String = js.native
+    val unsolvedAnswer: Boolean = js.native
+    val code: Boolean = js.native
+    val screened: Boolean = js.native
+    val checked: Int = js.native
+    val ran: Boolean = js.native
+    val compiled: Boolean = js.native
+    val held: Int = js.native
+  }
+
   private def count(c: Counts, pick: Known => BigInt): js.Any = c match {
     case k: Known=>pick(k).toString.toDouble
     case _=>null
@@ -160,4 +171,26 @@ object Exports {
   /** Whether a request's provider, model and effort may reach a coach process. */
   @JSExportTopLevel("acceptsAgent")
   def acceptsAgentOf(f: AgentInput): Boolean = acceptsAgent(AgentFacts(f.providerKnown,f.modelGiven,f.modelListed,f.effortGiven,f.effortSupported))
+
+  private def itemOf(f: ItemFacts): NoteItem = f.kind match {
+    case "executed"=>Executed()
+    case "logged"=>Logged()
+    case "generated"=>Generated(f.unsolvedAnswer,f.code,f.screened,BigInt(f.checked),f.ran,f.compiled,BigInt(f.held))
+    case other=>throw new IllegalArgumentException("unknown note item: "+other)
+  }
+
+  /** kind: 'executed'|'logged'|'generated'. Returns 'canonical' | 'pending' | 'nowhere'. */
+  @JSExportTopLevel("noteHome")
+  def noteHome(f: ItemFacts): String = place(itemOf(f)) match {
+    case Canonical()=>"canonical"
+    case Pending()=>"pending"
+    case Nowhere()=>"nowhere"
+  }
+
+  /** Whether a generated example may be executed at all (before it is). */
+  @JSExportTopLevel("exampleMayRun")
+  def exampleMayRun(f: ItemFacts): Boolean = itemOf(f) match {
+    case g: Generated=>mayRun(g)
+    case _=>false
+  }
 }

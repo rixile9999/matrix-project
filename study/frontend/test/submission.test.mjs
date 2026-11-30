@@ -43,7 +43,7 @@ test('monad submission visibly progresses to feedback; failed feedback retries t
  },async({page,dir})=>{
   const draft=page.locator('#coach-draft');await draft.fill('a => None');
   await page.locator('#coach-submit').click();
-  await page.waitForFunction(()=>document.querySelector('#coach-dialogue').textContent.includes('Your coach is reviewing'));
+  await page.locator('#coach-dialogue #coach-progress').waitFor();
   assert.equal(await page.locator('#coach-submit').isDisabled(),true);
   await draft.fill('a => f(a)');
   await page.waitForFunction(()=>document.querySelector('#coach-notice').textContent.includes('Answer saved. Feedback failed'));

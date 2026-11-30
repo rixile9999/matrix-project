@@ -157,3 +157,24 @@ button:disabled { opacity: .35; cursor: default; }
 .coach-notes{margin-top:24px;padding:24px;border:1px solid var(--faint);border-radius:16px;background:#111217}
 .coach-notes textarea{margin-top:12px;min-height:260px}.note-preview-panel{margin:16px 0}.note-review{display:flex;gap:10px;align-items:center;font-size:14px;margin:16px 0}
 .coach-notes a{color:var(--warm)}.coach-notes small{display:block;margin-top:12px}
+/* Wait indicator: the server's real stage as a word, three dots breathing in turn. */
+.coach-wait{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0}
+.coach-wait button{font-size:13px;color:var(--dim);padding:4px 10px;border:1px solid var(--faint)}
+.coach-progress{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font:500 13px var(--mono);letter-spacing:.1em;color:var(--warm)}
+.coach-progress-label{text-transform:uppercase}
+:lang(ko) .coach-progress-label{font-family:inherit;letter-spacing:.02em}
+:lang(ko) .coach-progress{font-family:inherit}
+:lang(ko) .coach-workspace .coach-progress-agent{font-family:var(--mono)}
+.coach-workspace .coach-progress-agent{margin:0;font:12px var(--mono);letter-spacing:.04em;color:var(--dim)}
+.coach-progress-agent:empty{display:none}
+.coach-progress-dots{display:inline-flex;gap:5px;align-items:center;align-self:center}
+.coach-progress-dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.25;animation:coach-breathe 1.2s ease-in-out infinite}
+.coach-progress-dots i:nth-child(2){animation-delay:.2s}.coach-progress-dots i:nth-child(3){animation-delay:.4s}
+@keyframes coach-breathe{0%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+.coach-arrive{animation:coach-arrive .18s ease-out}
+@keyframes coach-arrive{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ .coach-progress-dots i{animation:none;opacity:.7;transform:none}
+ .coach-progress-dots i:nth-child(2){opacity:.5}.coach-progress-dots i:nth-child(3){opacity:.3}
+ .coach-arrive{animation:none}
+}

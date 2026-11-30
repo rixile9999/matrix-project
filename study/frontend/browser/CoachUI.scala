@@ -53,6 +53,11 @@ object CoachUI {
   var sessionActive=false
   var observing=false
   var pollTimer=0
+  // The wait indicator's poll: one timer, owned by the request it watches.
+  var progressTimer=0
+  var progressFetching=false
+  var watched=BigInt(-1)
+  var arrive=false
   var retryWork: js.Dynamic=null
   var retryId=""
   var retryDraft=""
@@ -153,10 +158,11 @@ object CoachUI {
       case NoteCompleted(ticket,_,_) if accepts(model,ticket)=>model.pending match {case w:Waiting if w.kind==FinishStudy()=>sessionActive=false;case _=>()}
       case _=>()
     }
+    arrive=msg match {case Completed(ticket,_,_)=>accepts(model,ticket);case _=>false}
     val previous=model;val result=Coach.update(model,msg);model=result.model
     msg match {case Agent(_,_,_) if model!=previous=>saveAgent();case Edit(text)=>WorkUI.edited(model.frame.path,text);case Cancel()=>WorkUI.cancel();case Back() if model.frame.path!=previous.frame.path=>WorkUI.enter(model.frame);case _=>()}
     if(model.frame.path!="" && !paths.contains(model.frame.path))paths=paths:+model.frame.path
-    if(model!=previous)msg match {case Edit(_)|Question(_)|EditNote(_)=>patch();case ObservedNote(_,_)=>patchNotes();case _=>render()}
+    if(model!=previous)msg match {case Edit(_)|Question(_)|EditNote(_)=>patch();case ObservedNote(_,_)=>patchNotes();case Stage(_,_)=>patchStage();case _=>render()}
     msg match {
       case Completed(ticket,_,_) if accepts(previous,ticket)=>previous.pending match {
         case w:Waiting if w.kind==Feedback()=>Option(dom.document.getElementById("coach-dialogue")).foreach(_.scrollIntoView(false))
@@ -175,9 +181,54 @@ object CoachUI {
     val picker=dom.document.getElementById("coach-problem");if(picker!=null)picker.asInstanceOf[dom.html.Select].disabled = !enabled(model,Load())||Coach.stackUnsaved(model.parents)
     val next=dom.document.getElementById("coach-next");if(next!=null)next.asInstanceOf[dom.html.Button].disabled = !Coach.nextEnabled(model)
   }
+  def providerName(id: String): String=id match {case "codex"=>"Codex";case "claude"=>"Claude Code";case "qwen"=>"Qwen Code";case _=>"agy"}
+  /** The coach as the page already knows it: its name, then the model and effort when they are not the CLI default. */
+  def agentLine(w: Waiting): String=Vector(providerName(w.provider),if(w.model=="")"" else listed(w.provider,w.model).map(_.name).getOrElse(w.model),w.effort).filter(_.nonEmpty).mkString(" · ")
+  def stageLabel(stage: String): String=stage match {
+    case "saving"=>t("Saving","저장 중")
+    case "grading"=>t("Grading","채점 중")
+    case "coach"=>t("Thinking","생각 중")
+    case "checking"=>t("Checking","검증 중")
+    case "opening"=>t("Opening","여는 중")
+    case _=>t("Notes","노트")
+  }
+  /** Updates the indicator in place: the editors around it keep their focus, selection and scroll. */
+  def paint(node: dom.Element,w: Waiting): Unit={
+    val stage=shownStage(w)
+    if(node.getAttribute("data-stage")!=stage)node.setAttribute("data-stage",stage)
+    val label=node.querySelector(".coach-progress-label");val text=stageLabel(stage);if(label.textContent!=text)label.textContent=text
+    val agent=node.querySelector(".coach-progress-agent");val line=if(stage=="coach")agentLine(w)else "";if(agent.textContent!=line)agent.textContent=line
+  }
+  def patchStage(): Unit=model.pending match {
+    case w:Waiting=>val node=dom.document.getElementById("coach-progress");if(node!=null)paint(node,w)
+    case _=>()
+  }
+  def progress(w: Waiting): dom.html.Element={
+    val wrap=el("div","coach-wait");wrap.id="coach-wait"
+    val status=el("div","coach-progress");status.id="coach-progress";status.setAttribute("role","status");status.setAttribute("aria-live","polite")
+    val dots=el("span","coach-progress-dots");dots.setAttribute("aria-hidden","true");(0 until 3).foreach(_=>append(dots,el("i")))
+    append(status,dots,el("span","coach-progress-label"),el("small","coach-progress-agent"));paint(status,w)
+    append(wrap,status,button(t("Cancel request","요청 취소")){dispatch(Cancel())});wrap
+  }
+  def stopProgress(ticket: BigInt): Unit=if(watched==ticket && progressTimer!=0){dom.window.clearInterval(progressTimer);progressTimer=0;progressFetching=false}
+  /** Polls what the server is doing while this one request is pending; a reading is a message carrying the ticket it was taken under. */
+  def watchProgress(ticket: BigInt): Unit={
+    stopProgress(watched);watched=ticket
+    progressTimer=dom.window.setInterval(()=>{
+      if(!accepts(model,ticket))stopProgress(ticket)
+      else if(!progressFetching){
+        progressFetching=true
+        dom.fetch("/api/coach/progress").toFuture.flatMap{r=>if(!r.ok)throw new Exception("Progress unavailable")else r.json().toFuture}.onComplete{result=>
+          progressFetching=false
+          result match {case Success(raw)=>dispatch(Stage(ticket,str(raw.asInstanceOf[js.Dynamic].stage)));case Failure(_)=>()}
+        }
+      }
+    },400)
+  }
   def request(w: Waiting): Unit={
     val controller=new dom.AbortController();abort=Some(controller)
     val timeout=dom.window.setTimeout(()=>controller.abort(),130000)
+    if(stageKind(w.kind))watchProgress(w.ticket)
     val f=w.frame
     val kind=w.kind match {case Chat()=>"chat";case Child()=>"subproblem";case Example()=>"example";case _=>""}
     val path=w.kind match {case Load()=>"open";case Save()=>"save";case Submit()=>"submit";case Feedback()=>"feedback";case ReadNote()=>"notes-read";case FinishStudy()=>"session-ended";case SaveNote()=>"notes-save";case RetryNotes()=>"notes-retry";case _=>"ask"}
@@ -195,7 +246,7 @@ object CoachUI {
       options.body=js.JSON.stringify(payload);options.signal=controller.signal
       dom.fetch("/api/coach/"+path,options).toFuture.flatMap{r=>r.json().toFuture.map{raw=>val data=raw.asInstanceOf[js.Dynamic];if(!r.ok)throw new Exception(str(data.error));data}}
     }.onComplete{r=>
-      dom.window.clearTimeout(timeout);if(abort.contains(controller))abort=scala.None
+      dom.window.clearTimeout(timeout);if(abort.contains(controller))abort=scala.None;stopProgress(w.ticket)
       if(accepts(model,w.ticket))r match {
         case Success(data)=>try{
           WorkUI.after(w,true,model.frame.draft)
@@ -216,7 +267,7 @@ object CoachUI {
   }
   def execute(effect: Effect): Unit=effect match {
     case Request(w)=>request(w)
-    case Abort()=>abort.foreach(_.abort());abort=scala.None
+    case Abort()=>abort.foreach(_.abort());abort=scala.None;stopProgress(watched)
     case Coach.None()=>()
   }
   def problemBody(raw: String): String={
@@ -290,13 +341,14 @@ object CoachUI {
       draft.onkeydown=(e:dom.KeyboardEvent)=>if(e.key=="Tab" && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey){e.preventDefault();indentAnswer(draft,e.shiftKey)}
       val tracking=el("p","coach-status");tracking.id="coach-work-status";tracking.setAttribute("hidden","");append(work,tracking,draft)
       val editorActions=el("div","coach-actions")
-      val submitting=model.pending match {case w:Waiting=>w.kind==Submit();case _=>false}
-      append(editorActions,action(if(submitting)t("Submitting…","제출 중…")else t("Submit answer","답 제출"),"coach-submit",enabled(model,Submit())){dispatch(Start(Submit(),""))})
+      val waiting=model.pending match {case w:Waiting=>Some(w);case _=>scala.None}
+      append(editorActions,action(t("Submit answer","답 제출"),"coach-submit",enabled(model,Submit())){dispatch(Start(Submit(),""))})
+      waiting.filter(_.kind==Submit()).foreach(w=>append(editorActions,progress(w)))
       if(model.frame.submission.nonEmpty)append(editorActions,action(t("Request feedback","피드백 다시 요청"),"coach-feedback",enabled(model,Feedback())){dispatch(Start(Feedback(),""))})
       val verdictWord=model.frame.verdict match {case "pass"=>t("Pass","통과");case "fail"=>t("Fail","미통과");case "partial"=>t("Partial","부분");case "unknown"=>t("Unclear","미확인");case "unavailable"=>t("Ungraded","미채점");case _=>""}
-      if(verdictWord.nonEmpty){val mark=el("span","coach-verdict coach-verdict-"+model.frame.verdict,verdictWord);mark.id="coach-verdict";mark.setAttribute("role","status");append(editorActions,mark)}
+      if(verdictWord.nonEmpty){val mark=el("span","coach-verdict coach-verdict-"+model.frame.verdict+(if(arrive)" coach-arrive"else""),verdictWord);mark.id="coach-verdict";mark.setAttribute("role","status");append(editorActions,mark)}
       append(work,editorActions)
-      if(verdictWord.nonEmpty && model.frame.grade.nonEmpty){val out=el("pre","",model.frame.grade);out.id="coach-grade";out.tabIndex=0;out.setAttribute("aria-label",t("Test output","실행 결과"));append(work,out)}
+      if(verdictWord.nonEmpty && model.frame.grade.nonEmpty){val out=el("pre",if(arrive)"coach-arrive"else"",model.frame.grade);out.id="coach-grade";out.tabIndex=0;out.setAttribute("aria-label",t("Test output","실행 결과"));append(work,out)}
       append(work,notice())
       val dirtyLabel=el("p","coach-status");dirtyLabel.id="coach-dirty";append(work,dirtyLabel)
       if(dirty(model))append(work,el("small","",t("Submit your answer before changing problems or returning.","문제를 바꾸거나 돌아가기 전에 답안을 제출해.")))
@@ -332,9 +384,11 @@ object CoachUI {
       val dialogue=el("div","coach-dialogue").asInstanceOf[dom.html.Element];dialogue.id="coach-dialogue"
       dialogue.setAttribute("role","region");dialogue.setAttribute("aria-label",t("Latest coach reply","최근 코치 답변"));dialogue.tabIndex=0
       resizable(dialogue,"coach-dialogue")
-      val awaitingFeedback=model.pending match {case w:Waiting=>w.kind==Feedback();case _=>false}
-      if(awaitingFeedback)dialogue.textContent=t("Answer saved. Your coach is reviewing it…","답안을 저장했어. 코치가 피드백을 작성하고 있어…")
-      else if(reply.isEmpty)dialogue.textContent=t("Ask freely. Questions do not submit your answer.","자유롭게 질문해. 채팅은 답안 제출과 별개야.")else append(dialogue,Markdown.render(reply))
+      val awaitingCoach=waiting.filter(w=>stageKind(w.kind) && w.kind!=Submit())
+      awaitingCoach.foreach(w=>append(dialogue,progress(w)))
+      if(awaitingCoach.exists(_.kind==Feedback())){}
+      else if(reply.isEmpty){if(awaitingCoach.isEmpty)dialogue.textContent=t("Ask freely. Questions do not submit your answer.","자유롭게 질문해. 채팅은 답안 제출과 별개야.")}
+      else {val shown=Markdown.render(reply);if(arrive)shown.classList.add("coach-arrive");append(dialogue,shown)}
       append(panel,dialogue,el("small","",t("Latest reply · drag the bottom-right corner to resize","최근 답변 · 오른쪽 아래 모서리를 끌어 크기 조절")))
       if(model.frame.learningStatus=="mastered")append(panel,el("p","coach-mastery",t("Goal met","목표 달성")))
       if(model.frame.nextProblem.nonEmpty)append(panel,action(t("Next","다음"),"coach-next",Coach.nextEnabled(model)){dispatch(Coach.nextMsg(model))})
@@ -349,7 +403,10 @@ object CoachUI {
       append(panel,actions);append(layout,work,divider(layout.asInstanceOf[dom.html.Element]),panel);append(stage,layout)
     }
     renderNotes()
-    if(!ready(model))append(stage,el("p","coach-status",t("Working…","처리 중…")),button(t("Cancel request","요청 취소")){dispatch(Cancel())})
+    model.pending match {
+      case w:Waiting if model.frame.path=="" || !stageKind(w.kind)=>append(stage,progress(w))
+      case _=>()
+    }
     if(model.frame.path.isEmpty)append(stage,notice())
     patch()
   }

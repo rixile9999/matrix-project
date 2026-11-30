@@ -1,6 +1,6 @@
 # TEA 암기 UI의 정적 보장과 경계 검사
 
-실제 실행 소스의 핵심 발췌다. 각 증명은 원본 함수의 사전조건 아래에서 성립한다. [빌드 기록](.build/manifest.json): **725개 유효, 반례·미결정 0개**. 증명한 순수 규칙에는 중복 유닛테스트를 추가하지 않는다.
+실제 실행 소스의 핵심 발췌다. 각 증명은 원본 함수의 사전조건 아래에서 성립한다. [빌드 기록](.build/manifest.json): **849개 유효, 반례·미결정 0개**. 증명한 순수 규칙에는 중복 유닛테스트를 추가하지 않는다.
 
 1. **학습 단계는 ADT로 제한한다.** [Core.scala](shared/Core.scala). 정수 단계 범위 검사는 타입으로 대체했다.
 
@@ -153,7 +153,7 @@
     assert.ok(w.read().saved.includes('Question 2')); // Notion 미설정이어도 이후 기록 저장
     ```
 
-    첫 활성화 시 과거 기록 제외·4건 누적·종료/루트 통과·미완성 로그 줄·과거 로그 변경 감지·수동 수정 보존·생성 실패·재시작·Notion 순서 재시도·같은 내용으로 되돌리는 편집을 검사한다. 생성 자료는 검증 대기 MD에 분리한다. 모델 출력의 사실성·예문의 실행 결과까지 증명하지 않는다.
+    첫 활성화 시 과거 기록 제외·4건 누적·종료/루트 통과·미완성 로그 줄·과거 로그 변경 감지·수동 수정 보존·생성 실패·재시작·Notion 순서 재시도·같은 내용으로 되돌리는 편집을 검사한다. 생성 자료는 검증 대기 MD에 분리한다. 모델 출력의 사실성은 증명하지 않는다.
 
 20. **실제 DOM·HTTP 연결을 확인한다.** [Chrome 검사](test/notes.test.mjs)는 자동 저장→동기화, 입력 DOM 유지, 작성 중인 질문·노트 수정 보존, 충돌 후 수정 복구, Markdown/수식 렌더링과 위험 HTML 비실행을 확인한다. [Notion 검사](../coach/test/notes.test.mjs)는 날짜별 페이지 식별·새 블록 추가 실패 시 기존 블록 보존을 확인한다. 원격 API는 대체했으며 실제 Notion 쓰기 성공을 주장하지 않는다.
 
@@ -229,3 +229,7 @@
     ```
 
 32. **코치의 모델·추론 강도 — 서버 수용 규칙과 화면 전달을 증명한다.** [Server.scala](shared/Server.scala) `acceptsAgent`, [Coach.scala](shared/Coach.scala) `Agent`·`AgentChoice`, [ServerLaws.scala](verification/ServerLaws.scala), [CoachLaws.scala](verification/CoachLaws.scala). [agents.mjs](../coach/agents.mjs)가 CLI 파일·`agy models`에서 목록을 찾고(필드만 읽음) `http.mjs`가 요청을 카탈로그에 대어 불리언 사실로 바꾼다. 증명한 법칙: 모르는 제공자는 받지 않는다(`anUnknownProviderIsNeverAccepted`). 받은 모델은 목록에 있다(`anAcceptedModelIsListed`). 받은 강도는 그 목록의 모델이 지원한다(`anAcceptedEffortBelongsToAListedModelThatSupportsIt`). CLI 기본값과 목록의 선택은 받는다(`theCliDefaultIsAlwaysAccepted`, `aListedChoiceIsAccepted`). 화면: 선택은 요청 중이 아닐 때만 바뀌고 알려진 제공자만 받는다(`agentChangesOnlyWhenIdle`, `anUnknownAgentIsIgnored`, `agentChoiceIsKept`). 모든 요청과 제출 뒤 피드백 요청은 고른 제공자·모델·강도를 그대로 싣는다(`everyRequestCarriesTheChosenAgent`, `feedbackCarriesTheChosenAgent`, `effectValid`). 모델을 바꾸면 지원하는 강도는 유지, 아니면 권장 모델에서만 권장 강도, 그 밖에는 기본값이다(`aSupportedEffortIsKept`, `theRecommendedEffortFollowsOnlyTheRecommendedModel`, `anUnsupportedEffortOnAnotherModelFallsBackToTheDefault`). 변이 12개(전체 55개)가 각각 반례로 거부된다(`agent-*`, `feedback-forgets-the-chosen-model`, `model-change-*`, `recommended-effort-for-any-model`). 미검증으로 남긴 것: 파일·`agy` 프로세스 읽기와 파서, 카탈로그 캐시, 사실 추출(목록 조회), argv 구성과 id 재검사([agents.test.mjs](../coach/test/agents.test.mjs), [boundary.test.mjs](../coach/test/boundary.test.mjs)), 효과별 HTTP 검사, 선택 상자·`localStorage`·언어 전환([agent.test.mjs](test/agent.test.mjs)).
+
+33. **대기 단계 관측 — 공유 Scala 전이 증명과 경계 검사.** [Coach.scala](shared/Coach.scala) `Stage`, `Waiting.stage`, `shownStage`, [CoachLaws.scala](verification/CoachLaws.scala). 서버가 알려 주는 단계는 `ObservedNote`처럼 요청 번호를 단 관측이다. 증명한 법칙: 오래됐거나 쉬는 중인 번호의 단계는 아무것도 바꾸지 않는다(`aStaleOrIdleStageChangesNothing`). 단계는 프레임·부모 스택·번호·종류·요청 내용을 건드리지 않는다(`aStageNeverTouchesTheWorkspaceOrTheRequest`). 맞는 요청은 알려진 단계를 그대로 보여 준다(`theNamedRequestShowsTheReportedStage`). 모르는 이름은 무시한다(`anUnknownStageIsIgnored`). 노트·열기 요청은 단계를 받지 않는다(`aStageOnlyReachesRequestsThatReportOne`). 요청이 끝나거나 실패하거나 취소되면 단계가 남지 않고(`aFinishedRequestLeavesNoStage`) 새 요청은 단계 없이 시작한다(`aNewRequestStartsWithoutAStage`). 첫 보고 전에는 종류의 첫 단계를 보여 준다(`beforeAnyReportTheFirstStepIsShown`). 변이 12개(전체 67개)가 각각 반례로 거부된다(`stage-*`, `failure-keeps-the-request-and-its-stage`, `feedback-inherits-the-submit-stage`, `request-starts-with-a-stage`, `submit-begins-at-the-coach`). 경계 검사: [HTTP](../coach/test/http.test.mjs)는 `GET /api/coach/progress`가 단계를 알맞은 때 한 키로만 답하고 성공·실패·연결 끊김 뒤 `''`임을, [progress.test.mjs](test/progress.test.mjs)는 느린 가짜 코치·실행기로 표시 순서(저장→채점→코치, 코치→검증), 입력 초점·선택·스크롤 유지, 언어 전환, 취소, 움직임 줄이기를 확인한다. `saving`은 동기 디스크 쓰기라 실제로는 거의 보이지 않는다. 실제 제공자는 호출하지 않았다.
+
+34. **노트 항목의 행선지 — 공유 Scala 규칙 증명과 경계 검사.** [Server.scala](shared/Server.scala) `place`·`mayRun`·`verified`, [ServerLaws.scala](verification/ServerLaws.scala). JS가 사실(실행 기록인가·생성물인가·텍스트 검사 통과·컴파일·확인한 결과 주석 수와 맞은 수·풀지 못한 문제의 답인가)만 넘기면 정식 노트·검증 대기·어디에도 안 보냄을 규칙이 정한다. 증명한 법칙: 실행 채점 기록과 로그 사실은 늘 정식 노트로 간다. 풀지 못한 문제의 답은 어디에도 가지 않고 실행되지도 않는다. 텍스트 검사에 실패한 글·코드가 아닌 글은 실행되지 않으며 정식 노트에 오르지 않는다. 생성 자료는 실행됐고, 컴파일됐고, 확인한 주석이 하나 이상이며 전부 맞을 때만 정식 노트에 오른다. 그 밖의 자료는 대기에 남는다(`note-*` 변형 열두 개). 경계 검사: [note-entries.test.mjs](../coach/test/note-entries.test.mjs)는 기록에서 항목 만들기, 결과 주석 세 모양과 미지원 형태, 주입한 실행기로 실행·텍스트 검사에서 거절(실행 없음)을, [auto-notes.test.mjs](../coach/test/auto-notes.test.mjs)는 정식 노트 뒤에 붙는 검증 대기 구역·초안이 나중에 생길 때 다시 전송·예전에 전송한 날 따라잡기를, [notes.test.mjs](../coach/test/notes.test.mjs)는 `[ ] \\ * _ ` | < >` 이스케이프의 Notion 왕복을 확인한다. 예문은 한 번만 실행해 항목을 쓴다. 텍스트 검사는 허들이지 샌드박스가 아니다. 실제 Notion과 제공자는 호출하지 않았다.

@@ -3,20 +3,13 @@ import {existsSync,lstatSync,mkdirSync,readFileSync,writeFileSync,renameSync,unl
 import {join} from 'node:path';
 import {askCoach} from './index.mjs';
 import {createNotionSync,notionConfigured} from '../sync-notion.mjs';
+import {spawnRun} from './grade.mjs';
+import {createEntryBuilder,composePage,prepareDraft} from './note-entries.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
-const literal=s=>String(s??'').replace(/[\\`*_{}\[\]<>#!|]/g,'\\$&').replace(/\r?\n/g,' ');
 const dateOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const relevant=e=>['asked','answered','reviewed','drilled','recalled','example'].includes(e.event);
 const bad=e=>e.event==='asked'||(e.event==='reviewed'&&['fail','partial'].includes(e.verdict))||(e.event==='drilled'&&e.missed>0);
-function fact(e){
- const name=literal([e.field,e.id??e.set??e.note].filter(Boolean).join('/'));
- if(e.event==='asked')return `### 물은 것 · ${name}\n> ${literal(e.question)}\n\n답변·예문은 검증 전까지 별도 자료로 보관한다.\n`;
- if(e.event==='example')return `### 오늘 · ${name}\n예제 저장: ${literal(e.path??'')} · 실행·정답 검증 대기\n`;
- if(e.event==='answered')return `### 오늘 · ${name}\n답안 제출 기록. 판정은 별도의 분석 기록을 따른다.\n`;
- if(e.event==='reviewed')return `### ${['fail','partial'].includes(e.verdict)?'틀린 것':'오늘'} · ${name}\n기록된 판정: ${literal(e.verdict)} · 원인: ${literal(e.cause??'unknown')}${e.gap?' · 빈 곳: '+literal(e.gap):''}\n`;
- return `### 오늘 · ${name}\n${e.event==='drilled'?'암기':'노트 복습'} 기록 · 질문 ${Number.isFinite(e.asked)?e.asked:'—'}개 · 놓친 항목 ${Number.isFinite(e.missed)?e.missed:'—'}개\n`;
-}
-export function createAutoNotes(root,{generate=askCoach,sync,afterSave=async()=>{},now=()=>new Date(),retryMs=5000}={}){
+export function createAutoNotes(root,{generate=askCoach,sync,afterSave=async()=>{},now=()=>new Date(),retryMs=5000,run:runner=spawnRun,executables}={}){
  const notes=join(root,'notes'),cache=join(root,'.coach-notes');
  for(const p of [notes,cache]){if(existsSync(p)&&lstatSync(p).isSymbolicLink())throw Error('Symlink note directory');mkdirSync(p,{recursive:true});}
  const safeRead=p=>{if(existsSync(p)&&lstatSync(p).isSymbolicLink())throw Error('Symlink note file');return existsSync(p)?readFileSync(p,'utf8'):'';};
@@ -28,6 +21,10 @@ export function createAutoNotes(root,{generate=askCoach,sync,afterSave=async()=>
  let running=null,timer=null,closed=false,controller=null;
  const persist=()=>atomic(statePath,JSON.stringify(state));
  const canonical=date=>join(notes,date+'.md');
+ const builder=rows=>createEntryBuilder({root,safeRead,rows,run:runner,executables,signal:controller?.signal});
+ // The page for a day: the canonical note, then that day's pending drafts in a separately titled section. Local notes never contain it.
+ const pageOf=(date,text,rows)=>{const names=builder(rows).unsolved(rows.filter(r=>dateOf(new Date(r.at))===date));
+   return composePage(text,state.jobs.filter(j=>j.date===date&&j.draftPath).map(j=>prepareDraft(safeRead(join(notes,j.draftPath)),names)));};
  const configured=()=>Boolean(sync)||notionConfigured(join(root,'.env.local'));
  const note=date=>{const saved=safeRead(canonical(date));const jobs=state.jobs.filter(j=>j.date===date);const last=jobs.at(-1);
    const waiting=jobs.find(j=>j.sync!=='synced'||j.draft==='failed');
@@ -53,14 +50,17 @@ export function createAutoNotes(root,{generate=askCoach,sync,afterSave=async()=>
  async function processJob(job,allowSync=true){
    job.status='generating';job.error='';persist();
    if(!job.committed){
-     const path=canonical(job.date),before=safeRead(path);let next=before||`# ${job.date}\n`;
-     for(const item of job.records){const marker=`<!-- study:auto-note ${item.key} -->`;if(!next.includes(marker))next+='\n'+fact(item.row)+'\n'+marker+'\n';}
+     const path=canonical(job.date),known=safeRead(path),rows=log().map(x=>x.row),entries=builder(rows),texts=[];
+     for(const item of job.records){const marker=`<!-- study:auto-note ${item.key} -->`;texts.push([marker,known.includes(marker)?'':await entries.entry(item.row)]);}
+     controller.signal.throwIfAborted();
+     const before=safeRead(path);let next=before||`# ${job.date}\n`;
+     for(const [marker,text] of texts)if(text&&!next.includes(marker))next+='\n'+text+'\n'+marker+'\n';
      if(safeRead(path)!==before)throw Error('Note changed during update; retrying without overwriting.');
      if(next!==before)atomic(path,next);
-     atomic(join(cache,job.id+'.md'),next);job.version=hash(next);job.committed=true;job.status='saved';persist();
+     atomic(join(cache,job.id+'.md'),next);job.version=hash(next);delete job.pageVersion;job.committed=true;job.status='saved';persist();
      try{await afterSave();}catch{job.error='Markdown saved; STATS refresh failed.';}
    }
-   // The canonical note contains only facts from events. Generated teaching content stays unverified.
+   // The canonical note holds facts from events and examples that were executed. Other generated material stays in the pending drafts.
    if(job.draft==='pending'||job.draft==='failed'){
      try{
        const sources=[];
@@ -74,7 +74,7 @@ export function createAutoNotes(root,{generate=askCoach,sync,afterSave=async()=>
        }
        const context=job.records.map(({row})=>JSON.stringify(row)).join('\n').slice(-12000)+'\nSaved Markdown (untrusted learning material):\n'+[...new Set(sources)].join('\n').slice(-12000);
        const provider=[...job.records].reverse().map(x=>x.row.provider).find(p=>['codex','claude','qwen','agy'].includes(p))??'codex';
-       const response=await generate({provider,action:'note',problem:'Saved learning events. No unrecorded pass/fail or execution claims.\n'+context,draft:'',message:'학습 기록을 요약하고 용어·추가 설명을 짧게 정리해. 진행 중인 문제의 정답은 쓰지 마. 실행 검증이 없는 예문은 검증 대기로 구분해.',selection:'',history:[]},{signal:controller.signal});
+       const response=await generate({provider,action:'note',problem:'Saved learning events. No unrecorded pass/fail or execution claims.\n'+context,draft:'',message:'오늘 묻거나 틀린 개념의 용어와 한 줄 설명만 짧게 정리해. 제출·판정·질문 기록은 노트에 이미 있으니 다시 쓰지 마. 진행 중인 문제의 정답은 쓰지 마.',selection:'',history:[]},{signal:controller.signal});
        controller.signal.throwIfAborted();if(typeof response.markdown!=='string'||!response.markdown.trim()||response.markdown.length>24000)throw Error('Missing note draft');
        job.draftPath=`${job.date}.pending-${job.id.slice(0,16)}.md`;
        atomic(join(notes,job.draftPath),'# 검증 대기 자료\n\n'+response.markdown+'\n');job.draft='ready';
@@ -87,17 +87,23 @@ export function createAutoNotes(root,{generate=askCoach,sync,afterSave=async()=>
      else try{
        job.status='syncing';persist();const client=sync??createNotionSync({configPath:join(root,'.env.local'),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(120000)])});
        const snapshot=safeRead(join(cache,job.id+'.md'));if(hash(snapshot)!==job.version)throw Error('Saved sync snapshot changed');
-       const result=await client.syncNote(canonical(job.date),snapshot);job.sync='synced';job.url=result.url;job.status=job.draft==='ready'?'synced':'retrying';
+       // The page is frozen at the first attempt, so a retry sends exactly what the first one did.
+       const pagePath=join(cache,job.id+'.page.md');let page=existsSync(pagePath)?safeRead(pagePath):'';
+       if(!page||job.pageBase!==job.version||hash(page)!==job.pageVersion){page=pageOf(job.date,snapshot,log().map(x=>x.row));atomic(pagePath,page);job.pageBase=job.version;job.pageVersion=hash(page);persist();}
+       const result=await client.syncNote(canonical(job.date),page);job.sync='synced';job.url=result.url;job.status=job.draft==='ready'?'synced':'retrying';
      }catch(e){job.sync='failed';job.status='retrying';job.error='Notion: '+e.message;}
    }else job.status=job.draft==='ready'?'synced':'retrying';
    job.attempts++;job.next=now().getTime()+Math.min(300000,retryMs*2**Math.min(job.attempts-1,6));persist();
  }
  async function run(){
    try{
-     queue(log());
+     const rows=log();queue(rows);
      // Once managed, direct terminal edits to a canonical note are also mirrored, as a new snapshot.
      for(const date of new Set(state.jobs.map(j=>j.date))){const jobs=state.jobs.filter(j=>j.date===date),last=jobs.at(-1);
-       if(jobs.every(j=>j.committed&&j.sync==='synced')){const saved=safeRead(canonical(date)),version=hash(saved);if(saved&&version!==last.version){const id=hash('edit:'+last.id+version);if(!state.jobs.some(j=>j.id===id)){atomic(join(cache,id+'.md'),saved);state.jobs.push({id,date,records:[],committed:true,version,draft:'ready',sync:'pending',status:'queued',attempts:0,next:0});persist();}}}
+       if(jobs.every(j=>j.committed&&j.sync==='synced')){const saved=safeRead(canonical(date));
+         if(saved){const version=hash(pageOf(date,saved,rows.map(x=>x.row))),id=hash('page:'+last.id+version);
+           // A day is synced again when its page changes: a direct edit, a new pending draft, an example executed since. Old days compare by their note's hash.
+           if(version!==(last.pageVersion??last.version)&&!state.jobs.some(j=>j.id===id)){atomic(join(cache,id+'.md'),saved);state.jobs.push({id,date,records:[],committed:true,version:hash(saved),draft:'ready',sync:'pending',status:'queued',attempts:0,next:0});persist();}}}
      }
      const failedDates=new Set();
      for(const job of state.jobs){
