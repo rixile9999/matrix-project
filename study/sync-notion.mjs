@@ -1,6 +1,6 @@
 // node study/sync-notion.mjs [study/notes/YYYY-MM-DD.md ...]
 // Syncs dated study notes (Markdown) to Notion as nicely formatted child pages (upsert by title).
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,29 +18,6 @@ function loadEnv(path) {
 		if (eq > 0) out[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
 	}
 	return out;
-}
-
-const env = { ...loadEnv(envPath), ...process.env };
-if (!env.NOTION_TOKEN) throw new Error('NOTION_TOKEN이 study/.env.local에 없습니다.');
-if (!env.NOTION_PARENT_PAGE_ID) throw new Error('NOTION_PARENT_PAGE_ID가 study/.env.local에 없습니다.');
-
-const headers = {
-	Authorization: `Bearer ${env.NOTION_TOKEN}`,
-	'Notion-Version': NOTION_VERSION,
-	'Content-Type': 'application/json',
-};
-
-async function notion(method, path, body) {
-	const res = await fetch(`https://api.notion.com/v1${path}`, {
-		method,
-		headers,
-		body: body ? JSON.stringify(body) : undefined,
-	});
-	const data = await res.json();
-	if (!res.ok) {
-		throw new Error(`Notion API ${method} ${path} (${res.status}): ${data.message ?? JSON.stringify(data)}`);
-	}
-	return data;
 }
 
 const VALID_CODE_LANGS = new Set([
@@ -124,8 +101,8 @@ function splitTableRow(line) {
 	return cells;
 }
 
-function markdownToNotion(md, fallbackTitle) {
-	const lines = md.replace(/\r\n/g, '\n').split('\n');
+export function markdownToNotion(md, fallbackTitle) {
+	const lines = md.replace(/\r\n/g, '\n').split('\n').filter(line=>!/^<!-- study:auto-note [a-f0-9]{64} -->$/.test(line));
 	let title = fallbackTitle;
 	let i = 0;
 
@@ -393,6 +370,36 @@ function markdownToNotion(md, fallbackTitle) {
 	return { title, blocks };
 }
 
+export function notionConfigured(configPath = envPath) {
+  const config = { ...(existsSync(configPath) ? loadEnv(configPath) : {}), ...process.env };
+  return Boolean(config.NOTION_TOKEN && config.NOTION_PARENT_PAGE_ID);
+}
+
+export function createNotionSync({ configPath = envPath, config = {}, fetch: fetchImpl = globalThis.fetch, signal = AbortSignal.timeout(120000) } = {}) {
+const env = { ...(existsSync(configPath) ? loadEnv(configPath) : {}), ...process.env, ...config };
+if (!env.NOTION_TOKEN) throw new Error('NOTION_TOKEN이 study/.env.local에 없습니다.');
+if (!env.NOTION_PARENT_PAGE_ID) throw new Error('NOTION_PARENT_PAGE_ID가 study/.env.local에 없습니다.');
+
+const headers = {
+	Authorization: `Bearer ${env.NOTION_TOKEN}`,
+	'Notion-Version': NOTION_VERSION,
+	'Content-Type': 'application/json',
+};
+
+async function notion(method, path, body) {
+	const res = await fetchImpl(`https://api.notion.com/v1${path}`, {
+		method,
+		headers,
+        signal,
+		body: body ? JSON.stringify(body) : undefined,
+	});
+	const data = await res.json();
+	if (!res.ok) {
+		throw new Error(`Notion API ${method} ${path} (${res.status}): ${data.message ?? JSON.stringify(data)}`);
+	}
+	return data;
+}
+
 async function listChildBlocks(blockId) {
 	const results = [];
 	let cursor;
@@ -411,11 +418,12 @@ async function appendBlocks(pageId, blocks) {
 	}
 }
 
-async function syncNote(filePath) {
+async function syncNote(filePath, markdown = null) {
 	const absPath = resolve(filePath);
-	const md = readFileSync(absPath, 'utf8');
+	const md = markdown ?? readFileSync(absPath, 'utf8');
 	const fallbackTitle = basename(absPath, '.md');
-	const { title, blocks } = markdownToNotion(md, fallbackTitle);
+	const { title: parsedTitle, blocks } = markdownToNotion(md, fallbackTitle);
+	const title = /^\d{4}-\d{2}-\d{2}$/.test(fallbackTitle) ? fallbackTitle : parsedTitle;
 
 	const parentChildren = await listChildBlocks(env.NOTION_PARENT_PAGE_ID);
 	const existing = parentChildren.find((b) => b.type === 'child_page' && b.child_page?.title === title);
@@ -425,13 +433,13 @@ async function syncNote(filePath) {
 	if (existing) {
 		pageId = existing.id;
 		const oldBlocks = await listChildBlocks(pageId);
+		await appendBlocks(pageId, blocks);
 		for (const b of oldBlocks) {
 			await notion('DELETE', `/blocks/${b.id}`);
 		}
-		await appendBlocks(pageId, blocks);
 		const page = await notion('GET', `/pages/${pageId}`);
 		pageUrl = page.url;
-		console.log(`Updated: ${title} (${blocks.length} blocks) -> ${pageUrl}`);
+
 	} else {
 		const firstBatch = blocks.slice(0, 100);
 		const created = await notion('POST', '/pages', {
@@ -445,10 +453,17 @@ async function syncNote(filePath) {
 		pageId = created.id;
 		pageUrl = created.url;
 		if (blocks.length > 100) await appendBlocks(pageId, blocks.slice(100));
-		console.log(`Created: ${title} (${blocks.length} blocks) -> ${pageUrl}`);
+
 	}
+	return { title, url: pageUrl, pageId };
 }
 
+
+return { syncNote };
+}
+
+if(process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const client = createNotionSync();
 const args = process.argv.slice(2);
 let files = args;
 if (!files.length) {
@@ -461,9 +476,12 @@ if (!files.length) {
 
 if (!files.length) {
 	console.log('동기화할 노트가 없습니다.');
-	process.exit(0);
+
 }
 
 for (const f of files) {
-	await syncNote(f);
+	const result = await client.syncNote(f);
+    console.log(`${result.title} -> ${result.url}`);
+}
+
 }

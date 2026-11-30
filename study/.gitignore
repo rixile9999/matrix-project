@@ -2,3 +2,12 @@
 .metals/
 .scala-build/
 .bsp/
+.stainless-cache/
+
+frontend/.build/
+frontend/node_modules/
+drill/web/frontend.js
+
+drill/web/vendor/
+
+.coach-notes/

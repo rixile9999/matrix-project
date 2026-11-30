@@ -2,30 +2,33 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defaultPolicy } from './drill/core/policy.mjs';
+import { nextNoteReview, studyCardStates } from './memorization.mjs';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const logPath = process.argv[2] ?? join(dir, 'log.jsonl');
 const outPath = process.argv[3] ?? join(dir, 'STATS.md');
-const now = process.argv[4] ? new Date(process.argv[4]) : new Date();
 
 const events = readFileSync(logPath, 'utf8').split('\n').filter((l) => l.trim()).map((l, i) => {
 	try { return JSON.parse(l); } catch { throw new Error(`log.jsonl ${i + 1}번째 줄을 읽을 수 없습니다`); }
 });
 const mins = (s) => { const m = /^(\d+(?:\.\d+)?)\s*(m|s)?$/.exec(String(s ?? '').trim()); return m ? (m[2] === 's' ? +m[1] / 60 : +m[1]) : null; };
 const ymd = (d) => new Intl.DateTimeFormat('sv-SE').format(d); // local YYYY-MM-DD
-const addDays = (dateStr, days) => new Date(Date.parse(`${dateStr}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-const today = ymd(now);
+const today = process.argv[4] ?? ymd(new Date());
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '–');
 const key = (e) => `${e.field}/${e.id}`;
 
 // one record per problem
 const problems = new Map();
 const recalls = new Map();
+const activated = [], drills = [];
 for (const e of events) {
 	if (e.event === 'recalled' && e.note) {
 		recalls.set(e.note, [...(recalls.get(e.note) ?? []), e]);
 		continue;
 	}
+	if (e.event === 'activated' && e.chunk) { activated.push(e); continue; }
+	if (e.event === 'drilled' && e.set && e.results) { drills.push(e); continue; }
 	if (!e.id) continue;
 	if (e.event === 'asked') { const q = problems.get(key(e)); if (q) q.asked++; continue; }
 	const p = problems.get(key(e)) ?? { field: e.field, id: e.id, parent: e.parent ?? null, depth: e.depth ?? 0, answers: [], reviews: [], offered: 0, accepted: 0, declined: 0, example: false, revisit: null, asked: 0 };
@@ -94,12 +97,39 @@ if (existsSync(notesDir)) {
 const noteRows = [...noteDates].sort().map((note) => {
 	const rs = recalls.get(note) ?? [];
 	const lastRec = rs.at(-1);
-	const next = lastRec ? (lastRec.next ?? null) : addDays(note, 1);
+	const next = nextNoteReview(note, rs);
 	const lastMissed = lastRec ? `${lastRec.missed ?? 0}/${lastRec.asked ?? 0}` : '–';
-	const status = !next ? '완료' : next <= today ? '꺼낼 차례' : '대기';
-	return [note, rs.length, lastMissed, next ?? '–', status];
+	return [note, rs.length, lastMissed, next, next <= today ? '꺼낼 차례' : '대기'];
 });
 if (noteRows.length) table(['노트', '꺼낸 횟수', '직전 오답', '다음 차례', '상태'], noteRows);
+else lines.push('없음', '');
+
+lines.push('## 암기', '');
+const STEPS = defaultPolicy.steps, cardState = studyCardStates(drills, defaultPolicy);
+const chunkRows = [...new Set(activated.map((e) => `${e.field}/${e.chunk}`))].map((fc) => {
+	const [field, chunk] = fc.split('/');
+	const file = join(dirname(logPath), field, 'core', `${chunk}.md`);
+	if (!existsSync(file)) return [fc, '파일 없음', '–', '–', '–', '–'];
+	const ids = readFileSync(file, 'utf8').split('\n').map((l) => /^###\s+(\d+)\s/.exec(l)?.[1]).filter(Boolean); // `### ~3 …` is a retired card
+	const states = ids.map((n) => cardState.get(`${field}/${chunk}.${n}`) ?? { stage: -1, due: null });
+	return [fc, ids.length, states.filter((s) => s.stage === -1).length, states.filter((s) => s.stage >= 0 && s.stage < STEPS.length).length,
+		states.filter((s) => s.stage >= STEPS.length).length, states.filter((s) => s.due && s.due <= today).length];
+});
+if (chunkRows.length) table(['청크', '카드', '새 카드', '익히는 중', '새김', '오늘 차례'], chunkRows);
+else lines.push('없음', '');
+
+lines.push('## 암기 추이', '');
+const trend = new Map();
+for (const e of drills) {
+	const day = e.at.slice(0, 10), d = trend.get(day) ?? { asked: 0, correct: 0, ms: [] };
+	for (const tries of Object.values(e.results)) { d.asked += tries.length; d.correct += tries.filter((t) => t === 1).length; }
+	for (const a of e.attempts ?? []) if (typeof a.ms === 'number') d.ms.push(a.ms);
+	trend.set(day, d);
+}
+if (trend.size) table(['날짜', '물음', '정답률', '카드당 초', '새김'], [...trend].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([day, d]) => {
+	const upto = [...studyCardStates(drills.filter((e) => e.at.slice(0, 10) <= day), defaultPolicy).values()];
+	return [day, d.asked, pct(d.correct, d.asked), d.ms.length ? (d.ms.reduce((a, b) => a + b, 0) / d.ms.length / 1000).toFixed(1) : '–', upto.filter((s) => s.stage >= STEPS.length).length];
+}));
 else lines.push('없음', '');
 
 lines.push('## 내려갔다 올라온 문제', '');

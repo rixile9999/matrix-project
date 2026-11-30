@@ -1,0 +1,344 @@
+package study
+
+import org.scalajs.dom
+import scala.scalajs.js
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.util.{Success,Failure}
+import Coach.*
+
+/** Unverified DOM/JSON/HTTP boundary over the verified Coach state machine. */
+object CoachUI {
+  import Main.{el,append,clear,button,str,bool,array}
+  val stage=dom.document.getElementById("stage")
+  var model=Coach.initial
+  var token=""
+  var notionReady=false
+  var paths=Vector.empty[String]
+  var abort: Option[dom.AbortController]=scala.None
+  var korean=dom.window.localStorage.getItem("drill-language")=="ko"
+  var noteEditorOpen=false
+  var sessionActive=false
+  var observing=false
+  var pollTimer=0
+  var retryWork: js.Dynamic=null
+  var retryId=""
+  var retryDraft=""
+  var retryPath=""
+  val boxSizes=scala.collection.mutable.Map.empty[String,(String,String)]
+  var workShare=0.6
+  var workspaceWidth=1320.0
+  def resizeWorkspace(width: Double): Unit={
+    val available=dom.document.documentElement.clientWidth.toDouble
+    workspaceWidth=math.max(math.min(760.0,available),math.min(available,width))
+    stage.asInstanceOf[dom.html.Element].style.setProperty("--workspace-width",s"${workspaceWidth}px")
+    val grip=dom.document.getElementById("coach-workspace-grip")
+    if(grip!=null){grip.setAttribute("aria-valuemin",math.min(760.0,available).toInt.toString);grip.setAttribute("aria-valuemax",available.toInt.toString);grip.setAttribute("aria-valuenow",workspaceWidth.toInt.toString)}
+  }
+  def workspaceGrip(): dom.html.Element={
+    val grip=el("div","coach-workspace-grip").asInstanceOf[dom.html.Element];grip.id="coach-workspace-grip";grip.tabIndex=0
+    grip.setAttribute("role","separator");grip.setAttribute("aria-orientation","vertical")
+    val label=t("Resize page width","페이지 전체 폭 조절");grip.setAttribute("aria-label",label);grip.title=label
+    var pointer: Option[Double]=scala.None;var startX=0.0;var startWidth=0.0
+    grip.addEventListener("pointerdown",(event:dom.Event)=>{val e=event.asInstanceOf[dom.PointerEvent];if(e.button==0){e.preventDefault();pointer=Some(e.pointerId);startX=e.clientX;startWidth=stage.getBoundingClientRect().width;grip.focus();grip.asInstanceOf[js.Dynamic].setPointerCapture(e.pointerId)}})
+    grip.addEventListener("pointermove",(event:dom.Event)=>{val e=event.asInstanceOf[dom.PointerEvent];if(pointer.contains(e.pointerId))resizeWorkspace(startWidth+2*(e.clientX-startX))})
+    Vector("pointerup","pointercancel","lostpointercapture").foreach(name=>grip.addEventListener(name,(_:dom.Event)=>pointer=scala.None))
+    grip.onkeydown=(e:dom.KeyboardEvent)=>e.key match {
+      case "ArrowLeft"=>e.preventDefault();resizeWorkspace(workspaceWidth-40)
+      case "ArrowRight"=>e.preventDefault();resizeWorkspace(workspaceWidth+40)
+      case "Home"=>e.preventDefault();resizeWorkspace(760)
+      case "End"=>e.preventDefault();resizeWorkspace(dom.document.documentElement.clientWidth)
+      case _=>()
+    }
+    grip
+  }
+  def resizable(node: dom.html.Element,id: String): dom.html.Element={
+    node.id=id;node.classList.add("coach-resizable")
+    boxSizes.get(id).foreach{(width,height)=>node.style.width=width;node.style.height=height}
+    node
+  }
+  def divider(layout: dom.html.Element): dom.html.Element={
+    val grip=el("div","coach-divider").asInstanceOf[dom.html.Element];grip.id="coach-divider";grip.tabIndex=0
+    grip.setAttribute("role","separator");grip.setAttribute("aria-orientation","vertical")
+    grip.setAttribute("aria-label",t("Resize answer and coach columns","답안과 코치 영역 폭 조절"))
+    grip.setAttribute("aria-valuemin","25");grip.setAttribute("aria-valuemax","75")
+    def resize(value: Double): Unit={
+      workShare=math.max(0.25,math.min(0.75,value))
+      layout.style.setProperty("--work-share",s"${workShare}fr");layout.style.setProperty("--coach-share",s"${1-workShare}fr")
+      grip.setAttribute("aria-valuenow",math.round(workShare*100).toString)
+    }
+    var pointer: Option[Double]=scala.None
+    grip.addEventListener("pointerdown",(event:dom.Event)=>{val e=event.asInstanceOf[dom.PointerEvent];if(e.button==0){e.preventDefault();pointer=Some(e.pointerId);grip.focus();grip.asInstanceOf[js.Dynamic].setPointerCapture(e.pointerId)}})
+    grip.addEventListener("pointermove",(event:dom.Event)=>{val e=event.asInstanceOf[dom.PointerEvent];if(pointer.contains(e.pointerId)){val rect=layout.getBoundingClientRect();resize((e.clientX-rect.left)/rect.width)}})
+    grip.addEventListener("pointerup",(_:dom.Event)=>pointer=scala.None)
+    grip.addEventListener("pointercancel",(_:dom.Event)=>pointer=scala.None)
+    grip.addEventListener("lostpointercapture",(_:dom.Event)=>pointer=scala.None)
+    grip.onkeydown=(e:dom.KeyboardEvent)=>e.key match {
+      case "ArrowLeft"=>e.preventDefault();resize(workShare-0.02)
+      case "ArrowRight"=>e.preventDefault();resize(workShare+0.02)
+      case "Home"=>e.preventDefault();resize(0.25)
+      case "End"=>e.preventDefault();resize(0.75)
+      case _=>()
+    }
+    resize(workShare);grip
+  }
+  def t(en: String,ko: String): String=if(korean)ko else en
+  def decode(v: js.Dynamic): Frame=Frame(str(v.path),str(v.problem),str(v.draft),str(v.saved),str(v.version),str(v.dialogue),"","",bool(v.proposal))
+  def decodeNote(v: js.Dynamic): Note=Note(str(v.path),str(v.markdown),str(v.saved),str(v.version),str(v.url),str(v.status),str(v.error),str(v.pending))
+  def textArea(id: String,label: String,value: String)(edit: String=>Unit): dom.html.TextArea = {
+    val a=el("textarea").asInstanceOf[dom.html.TextArea];a.id=id;a.setAttribute("aria-label",label);a.value=value;a.spellcheck=false;if(id=="coach-draft")a.maxLength=32000;a.disabled=model.pending match {case w:Waiting=>w.kind==Load();case _=>false}
+    a.oninput=(e:dom.Event)=>{if(id=="coach-draft")WorkUI.inputType=Option(e.asInstanceOf[dom.InputEvent].inputType).getOrElse("edit");edit(a.value)};resizable(a,id);a
+  }
+  def indentAnswer(a: dom.html.TextArea, outdent: Boolean): Unit={
+    val text=a.value;val from=a.selectionStart;val until=a.selectionEnd
+    if(!outdent && from==until){
+      a.asInstanceOf[js.Dynamic].setRangeText("  ",from,until,"end")
+    }else{
+      val lineStart=text.lastIndexOf("\n",from-1)+1
+      val includedEnd=if(until>from && text.charAt(until-1)=='\n')until-1 else until
+      val boundary=text.indexOf("\n",includedEnd);val lineEnd=if(boundary<0)text.length else boundary
+      val lines=text.substring(lineStart,lineEnd).split("\n",-1).toVector
+      val changed=lines.map{line=>if(!outdent)"  "+line else if(line.startsWith("\t"))line.drop(1)else line.drop(line.take(2).takeWhile(_==' ').length)}
+      val firstDelta=changed.head.length-lines.head.length
+      val totalDelta=changed.map(_.length).sum-lines.map(_.length).sum
+      val nextStart=lineStart+math.max(0,from-lineStart+firstDelta)
+      val nextEnd=if(from==until)nextStart else math.max(nextStart,until+totalDelta)
+      a.asInstanceOf[js.Dynamic].setRangeText(changed.mkString("\n"),lineStart,lineEnd,"preserve")
+      a.setSelectionRange(nextStart,nextEnd)
+    }
+    WorkUI.inputType=if(outdent)"outdent"else"indent";dispatch(Edit(a.value))
+  }
+  def action(label: String,id: String,enabled: Boolean)(f: =>Unit): dom.html.Button={
+    val serial=model.serial;val b=button(label){if(serial==model.serial)f};b.id=id;b.disabled = !enabled;b
+  }
+  def dispatch(msg: Msg): Unit={
+    msg match {
+      case Completed(ticket,_,_) if accepts(model,ticket)=>model.pending match {case w:Waiting if w.kind==Chat()||w.kind==Submit()||w.kind==Example()=>sessionActive=true;case _=>()}
+      case NoteCompleted(ticket,_,_) if accepts(model,ticket)=>model.pending match {case w:Waiting if w.kind==FinishStudy()=>sessionActive=false;case _=>()}
+      case _=>()
+    }
+    val previous=model;val result=Coach.update(model,msg);model=result.model
+    msg match {case Edit(text)=>WorkUI.edited(model.frame.path,text);case Cancel()=>WorkUI.cancel();case Back() if model.frame.path!=previous.frame.path=>WorkUI.enter(model.frame);case _=>()}
+    if(model.frame.path!="" && !paths.contains(model.frame.path))paths=paths:+model.frame.path
+    if(model!=previous)msg match {case Edit(_)|Question(_)|EditNote(_)=>patch();case ObservedNote(_,_)=>patchNotes();case _=>render()}
+    execute(result.effect)
+  }
+  def patch(): Unit={
+    patchNotes();WorkUI.display()
+    val send=dom.document.getElementById("coach-send");if(send!=null)send.asInstanceOf[dom.html.Button].disabled = !enabled(model,Chat())
+    val submit=dom.document.getElementById("coach-submit");if(submit!=null)submit.asInstanceOf[dom.html.Button].disabled = !enabled(model,Submit())
+    val dirty=dom.document.getElementById("coach-dirty");if(dirty!=null)dirty.textContent=if(Coach.dirty(model))t("Unsubmitted changes","제출하지 않은 변경")else t("No unsubmitted changes","제출하지 않은 변경 없음")
+    val back=dom.document.getElementById("coach-back");if(back!=null)back.asInstanceOf[dom.html.Button].disabled = !ready(model)||Coach.dirty(model)||model.frame.question!=""
+    val picker=dom.document.getElementById("coach-problem");if(picker!=null)picker.asInstanceOf[dom.html.Select].disabled = !enabled(model,Load())||Coach.stackUnsaved(model.parents)
+  }
+  def request(w: Waiting): Unit={
+    val controller=new dom.AbortController();abort=Some(controller)
+    val timeout=dom.window.setTimeout(()=>controller.abort(),130000)
+    val f=w.frame
+    val kind=w.kind match {case Chat()=>"chat";case Child()=>"subproblem";case Example()=>"example";case _=>""}
+    val path=w.kind match {case Load()=>"open";case Save()=>"save";case Submit()=>"submit";case ReadNote()=>"notes-read";case FinishStudy()=>"session-ended";case SaveNote()=>"notes-save";case RetryNotes()=>"notes-retry";case _=>"ask"}
+    if(w.kind==Submit() && (retryId==""||retryDraft!=f.draft||retryPath!=f.path)){
+      retryWork=null;retryId=js.Dynamic.global.crypto.randomUUID().asInstanceOf[String];retryDraft=f.draft;retryPath=f.path
+    }
+    val recorded=if(w.kind==Submit() && retryWork!=null)WorkUI.retry(w,retryWork)else WorkUI.before(w)
+    recorded.flatMap{reference=>
+      if(w.kind==Submit())retryWork=reference
+      if(!accepts(model,w.ticket))throw new Exception("Request cancelled")
+      val payload=js.Dynamic.literal(path=if(w.kind==Load())w.target else f.path,problem=f.problem,draft=f.draft,version=f.version,
+        provider=w.provider,action=kind,message=if(w.kind==Child())(if(f.question.nonEmpty)f.question else t("I don't know","모르겠다"))else if(w.kind==Example())t("Show an example","예제를 보여줘")else f.question,
+        selection=f.selection,requestId=retryId,work=reference,note=js.Dynamic.literal(path=w.note.path,markdown=w.note.markdown,version=w.note.version))
+      val options=new dom.RequestInit{};options.method=dom.HttpMethod.POST;options.headers=js.Dictionary("content-type"->"application/json","x-study-coach"->token)
+      options.body=js.JSON.stringify(payload);options.signal=controller.signal
+      dom.fetch("/api/coach/"+path,options).toFuture.flatMap{r=>r.json().toFuture.map{raw=>val data=raw.asInstanceOf[js.Dynamic];if(!r.ok)throw new Exception(str(data.error));data}}
+    }.onComplete{r=>
+      dom.window.clearTimeout(timeout);if(abort.contains(controller))abort=scala.None
+      if(accepts(model,w.ticket))r match {
+        case Success(data)=>try{
+          WorkUI.after(w,true,model.frame.draft)
+          if(w.kind==Submit()){retryId="";retryWork=null}
+          if(noteKind(w.kind))dispatch(NoteCompleted(w.ticket,decodeNote(data.note),str(data.message)))
+          else {
+            val next=decode(data.frame)
+            dispatch(Completed(w.ticket,if(w.kind==Load()||w.kind==Child())WorkUI.enter(next)else next,str(data.message)))
+          }
+        }catch{case e:Throwable=>WorkUI.cancel();dispatch(Failed(w.ticket,Option(e.getMessage).getOrElse("Could not open work record")))}
+        case Failure(e)=>WorkUI.after(w,false,model.frame.draft);dispatch(Failed(w.ticket,Option(e.getMessage).getOrElse(t("Request failed","요청 실패"))))
+      }
+    }
+  }
+  def sendQuestion(): Unit={
+    val normalized=model.frame.question.trim.toLowerCase.replaceAll("[.!?。！？]+$","")
+    dispatch(Start(Work.questionKind(normalized),""))
+  }
+  def execute(effect: Effect): Unit=effect match {
+    case Request(w)=>request(w)
+    case Abort()=>abort.foreach(_.abort());abort=scala.None
+    case Coach.None()=>()
+  }
+  def problemBody(raw: String): String={
+    val lines=raw.linesIterator.toVector
+    val closing=lines.drop(1).indexOf("---")
+    val body=if(lines.headOption.contains("---") && closing>=0)lines.drop(closing+2)else lines
+    val section=if(korean)"## 한국어"else"## English"
+    val from=body.indexOf(section)
+    if(from>=0)body.drop(from+1).takeWhile(line=> !Set("## English","## 한국어","## Grading / 채점","## Grading","## 채점").contains(line)).mkString("\n").trim
+    else body.mkString("\n").trim
+  }
+  def latestReply(raw: String): String={
+    val turn="## \\d{4}-\\d{2}-\\d{2}T\\S+ · (codex|claude|qwen|agy) · (chat|example|subproblem)".r
+    var reply=Vector.empty[String];var inTurn=false;var inReply=false
+    var fence=' ';var fenceLength=0
+    raw.linesIterator.foreach{line=>
+      val trimmed=line.dropWhile(_==' ')
+      val marker=trimmed.headOption.getOrElse(' ')
+      val run=trimmed.takeWhile(_==marker).length
+      val isFence=(marker=='`'||marker=='~') && run>=3 && line.length-trimmed.length<=3
+      if(fenceLength>0){
+        if(inReply)reply=reply:+line
+        if(marker==fence && run>=fenceLength && trimmed.drop(run).trim.isEmpty)fenceLength=0
+      }else if(turn.matches(line)){
+        inTurn=true;inReply=false;reply=Vector.empty
+      }else if(inTurn && !inReply && line=="### Coach")inReply=true
+      else {
+        if(inReply)reply=reply:+line
+        if(isFence){fence=marker;fenceLength=run}
+      }
+    }
+    reply.mkString("\n").trim
+  }
+  def render(): Unit={
+    val previousEditor=dom.document.getElementById("note-editor");if(previousEditor!=null)noteEditorOpen=previousEditor.hasAttribute("open")
+    val boxes=stage.querySelectorAll(".coach-resizable")
+    (0 until boxes.length).foreach{i=>val box=boxes(i).asInstanceOf[dom.html.Element];boxSizes(box.id)=(box.style.width,box.style.height)}
+    clear(stage);stage.setAttribute("class","coach-workspace")
+    append(stage,workspaceGrip());resizeWorkspace(workspaceWidth)
+    dom.document.documentElement.setAttribute("lang",if(korean)"ko"else"en")
+    val header=el("header","coach-header")
+    val recall=el("a","",t("Recall","암기 · 복습")).asInstanceOf[dom.html.Anchor];recall.href="/"
+    append(header,el("b","brand","study"),el("span","",t("Problem study","문제 학습")),recall,
+      button(if(korean)"English"else"한국어"){korean = !korean;dom.window.localStorage.setItem("drill-language",if(korean)"ko"else"en");render()},
+      button(t("Full width","화면 폭 채우기")){resizeWorkspace(dom.document.documentElement.clientWidth)})
+    append(stage,header)
+    val toolbar=el("div","coach-toolbar")
+    val picker=el("select").asInstanceOf[dom.html.Select];picker.id="coach-problem";picker.setAttribute("aria-label",t("Problem file","문제 파일"))
+    val options=(if(model.frame.path.nonEmpty && !paths.contains(model.frame.path))paths:+model.frame.path else paths)
+    val blank=el("option","",t("Choose a Markdown problem","Markdown 문제 선택")).asInstanceOf[dom.html.Option];blank.value="";append(picker,blank)
+    options.foreach{path=>val o=el("option","",path).asInstanceOf[dom.html.Option];o.value=path;append(picker,o)}
+    picker.value=model.frame.path;picker.onchange=(_:dom.Event)=>if(picker.value.nonEmpty)dispatch(Start(Load(),picker.value))
+    append(toolbar,picker,action(t("Reload file","파일 다시 읽기"),"coach-reload",ready(model)&&model.frame.path!=""){if(!dirty(model)&&model.frame.question=="" || dom.window.confirm(t("Discard the current answer and question, and reload from disk?","현재 답안과 작성 중인 질문을 버리고 디스크 파일을 다시 읽을까?")))dispatch(Reload())})
+    append(stage,toolbar)
+    if(model.frame.path!=""){
+      val layout=el("div","coach-columns");val work=el("section","coach-editor");val panel=el("aside","coach-panel")
+      append(work,el("small","",model.frame.path))
+      if(model.frame.proposal)append(work,el("p","coach-warning",t("Unverified problem · answers can be submitted; not automatically graded","미검증 하위 문제 · 답 제출 가능 · 자동 채점 없음")))
+      append(work,el("h2","",t("Problem","문제")),resizable(Markdown.render(problemBody(model.frame.problem)),"coach-problem-preview"))
+      val problem=el("details","coach-problem-text")
+      append(problem,el("summary","",t("Problem · Markdown source","문제 · Markdown 원문")),resizable(el("pre","",model.frame.problem).asInstanceOf[dom.html.Element],"coach-problem-source"));append(work,problem)
+      model.parents match {case Parent(_,_)=>append(work,action(t("Back to parent","원래 문제로 돌아가기"),"coach-back",ready(model)&& !dirty(model)&&model.frame.question==""){dispatch(Back())});case _=>()}
+      append(work,el("h2","",t("My answer","내 답안")))
+      val draft=textArea("coach-draft",t("Answer","답안"),model.frame.draft)(s=>dispatch(Edit(s)))
+      draft.onkeydown=(e:dom.KeyboardEvent)=>if(e.key=="Tab" && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey){e.preventDefault();indentAnswer(draft,e.shiftKey)}
+      val tracking=el("p","coach-status");tracking.id="coach-work-status";tracking.setAttribute("hidden","");append(work,tracking,draft)
+      val editorActions=el("div","coach-actions")
+      append(editorActions,action(t("Submit answer","답 제출"),"coach-submit",enabled(model,Submit())){dispatch(Start(Submit(),""))})
+      append(work,editorActions,el("small","",t("Submitting saves a new answer file; it does not grade it.","제출은 새 답 파일로 저장해. 자동 채점은 하지 않아.")))
+      val dirtyLabel=el("p","coach-status");dirtyLabel.id="coach-dirty";append(work,dirtyLabel)
+      if(dirty(model))append(work,el("small","",t("Submit your answer before changing problems or returning.","문제를 바꾸거나 돌아가기 전에 답안을 제출해.")))
+      append(panel,el("h2","",t("Talk to your coach","코치와 대화")))
+      val provider=el("select").asInstanceOf[dom.html.Select];provider.id="coach-provider";provider.setAttribute("aria-label",t("Coach agent","코치 에이전트"))
+      Vector("codex"->"Codex","claude"->"Claude Code","qwen"->"Qwen Code","agy"->"agy").foreach{(id,name)=>val o=el("option","",name).asInstanceOf[dom.html.Option];o.value=id;append(provider,o)}
+      provider.value=model.provider;provider.disabled = !ready(model);provider.onchange=(_:dom.Event)=>dispatch(Provider(provider.value));append(panel,provider)
+      val reply=latestReply(model.frame.dialogue)
+      val dialogue=el("div","coach-dialogue").asInstanceOf[dom.html.Element];dialogue.id="coach-dialogue"
+      dialogue.setAttribute("role","region");dialogue.setAttribute("aria-label",t("Latest coach reply","최근 코치 답변"));dialogue.tabIndex=0
+      resizable(dialogue,"coach-dialogue")
+      if(reply.isEmpty)dialogue.textContent=t("Ask freely. Questions do not submit your answer.","자유롭게 질문해. 채팅은 답안 제출과 별개야.")else append(dialogue,Markdown.render(reply))
+      append(panel,dialogue,el("small","",t("Latest reply · drag the bottom-right corner to resize","최근 답변 · 오른쪽 아래 모서리를 끌어 크기 조절")))
+      val question=textArea("coach-question",t("Question to coach","코치에게 질문"),model.frame.question)(s=>dispatch(Question(s)))
+      question.placeholder=t("Why? What does this syntax mean? My intention was…","왜? 이 문법은 뭐야? 내 의도는…")
+      question.onkeydown=(e:dom.KeyboardEvent)=>if(!e.isComposing && e.key=="Enter" && (e.ctrlKey||e.metaKey)){e.preventDefault();sendQuestion()}
+      append(panel,question)
+      val actions=el("div","coach-actions")
+      append(actions,action(t("Send","보내기"),"coach-send",enabled(model,Chat())){sendQuestion()},
+        action(t("I don't know · smaller problem","모르겠어 · 하위 문제"),"coach-child",enabled(model,Child())){dispatch(Start(Child(),""))},
+        action(t("Example","예제 요청"),"coach-example",enabled(model,Example())){dispatch(Start(Example(),""))})
+      append(panel,actions);append(layout,work,divider(layout.asInstanceOf[dom.html.Element]),panel);append(stage,layout)
+    }
+    renderNotes()
+    if(!ready(model))append(stage,el("p","coach-status",t("Working…","처리 중…")),button(t("Cancel request","요청 취소")){dispatch(Cancel())})
+    val notice=el("p","coach-status",model.notice);notice.id="coach-notice";notice.setAttribute("role","status");append(stage,notice)
+    patch()
+  }
+  def patchNotes(): Unit={
+    val status=dom.document.getElementById("note-status")
+    val label=model.note.status match {
+      case "generating"=>t("Organizing saved learning records…","저장된 학습 기록 정리 중…")
+      case "queued"|"saved"=>t("Markdown saved · sync queued","Markdown 저장됨 · 동기화 대기")
+      case "syncing"=>t("Syncing to Notion…","Notion 동기화 중…")
+      case "synced"=>t("Markdown saved · Notion synced","Markdown 저장 · Notion 동기화 완료")
+      case "retrying"=>t("Saved locally · will retry automatically","로컬 저장됨 · 자동 재시도 예정")
+      case "unconfigured"=>t("Saved locally · Notion not connected","로컬 저장됨 · Notion 미연결")
+      case "error"=>t("Automatic notes need attention","자동 노트 처리 오류")
+      case _=>t("Notes update when the session ends, a root problem passes, or daily questions/errors exceed three.","세션 종료·루트 문제 통과·하루 질문/오답 4건부터 노트가 자동 정리돼.")
+    }
+    if(status!=null)status.textContent=label+(if(model.note.error.nonEmpty)" · "+model.note.error else "")
+    Vector("note-read"->ReadNote(),"note-save"->SaveNote(),"note-retry"->RetryNotes(),"coach-finish"->FinishStudy()).foreach{(id,kind)=>
+      val b=dom.document.getElementById(id);if(b!=null)b.asInstanceOf[dom.html.Button].disabled = !enabled(model,kind)
+    }
+    val retry=dom.document.getElementById("note-retry");if(retry!=null)retry.asInstanceOf[dom.html.Element].style.display=if(Set("retrying","error","unconfigured").contains(model.note.status))""else"none"
+    val discard=dom.document.getElementById("note-discard");if(discard!=null)discard.asInstanceOf[dom.html.Button].disabled = !ready(model)||model.note.markdown==model.note.saved
+    val editor=dom.document.getElementById("note-draft")
+    if(editor!=null){val a=editor.asInstanceOf[dom.html.TextArea];if(a.value!=model.note.markdown)a.value=model.note.markdown;a.disabled = !ready(model)||model.note.saved.isEmpty}
+    val preview=dom.document.getElementById("note-preview");if(preview!=null && preview.getAttribute("data-source")!=model.note.markdown){preview.setAttribute("data-source",model.note.markdown);clear(preview);append(preview,Markdown.render(model.note.markdown))}
+    val pending=dom.document.getElementById("note-pending");if(pending!=null && pending.getAttribute("data-source")!=model.note.pending){pending.setAttribute("data-source",model.note.pending);clear(pending);append(pending,Markdown.render(model.note.pending))}
+    val pendingPanel=dom.document.getElementById("note-pending-panel");if(pendingPanel!=null)pendingPanel.asInstanceOf[dom.html.Element].style.display=if(model.note.pending.isEmpty)"none"else""
+    val link=dom.document.getElementById("note-notion");if(link!=null){val a=link.asInstanceOf[dom.html.Anchor];a.style.display=if(model.note.url.startsWith("https://"))""else"none";if(model.note.url.startsWith("https://"))a.href=model.note.url}
+    val path=dom.document.getElementById("note-path");if(path!=null)path.textContent=model.note.path
+  }
+  def renderNotes(): Unit={
+    val notes=el("section","coach-notes");append(notes,el("h2","",t("Automatic study notes","자동 학습 노트")))
+    val status=el("p","coach-status");status.id="note-status";status.setAttribute("role","status");append(notes,status)
+    val path=el("small");path.id="note-path";append(notes,path)
+    val preview=resizable(el("div").asInstanceOf[dom.html.Element],"note-preview");append(notes,preview)
+    val edit=el("details");edit.id="note-editor";if(noteEditorOpen)edit.setAttribute("open","");append(edit,el("summary","",t("Edit saved note (optional)","저장된 노트 수정 (선택)")))
+    append(edit,textArea("note-draft",t("Note Markdown","노트 Markdown"),model.note.markdown)(s=>dispatch(EditNote(s))))
+    val controls=el("div","coach-actions")
+    append(controls,action(t("Save corrections","수정 저장"),"note-save",enabled(model,SaveNote())){dispatch(Start(SaveNote(),""))},
+      action(t("Reload note","노트 다시 읽기"),"note-read",enabled(model,ReadNote())){dispatch(Start(ReadNote(),""))},
+      action(t("Discard edits","수정 취소"),"note-discard",false){if(dom.window.confirm(t("Discard unsaved note edits?","저장하지 않은 노트 수정을 버릴까?"))){dispatch(DiscardNote());observeNotes()}})
+    append(edit,controls);append(notes,edit)
+    val pending=el("details");pending.id="note-pending-panel";append(pending,el("summary","",t("Additional material · unverified","추가 학습 자료 · 검증 대기")))
+    val content=resizable(el("div").asInstanceOf[dom.html.Element],"note-pending");append(pending,content);append(notes,pending)
+    val actions=el("div","coach-actions")
+    append(actions,action(t("Finish study session","학습 세션 마치기"),"coach-finish",enabled(model,FinishStudy())){dispatch(Start(FinishStudy(),""))},
+      action(t("Retry automatic processing","자동 처리 재시도"),"note-retry",enabled(model,RetryNotes())){dispatch(Start(RetryNotes(),""))})
+    val link=el("a","",t("Open in Notion","Notion에서 열기")).asInstanceOf[dom.html.Anchor];link.id="note-notion";link.target="_blank";link.rel="noopener noreferrer";append(actions,link);append(notes,actions)
+    append(notes,el("small","",t("Saved records are organized automatically. New explanations stay separate until verified. Only the canonical Markdown is mirrored to Notion.","저장된 기록을 자동 정리해. 새 설명·예문은 검증 전까지 별도로 보관하고, 정식 Markdown만 Notion에 보내.")))
+    append(stage,notes)
+  }
+  def observeNotes(): Unit={
+    if(token.isEmpty||observing)return
+    observing=true;val ticket=model.serial;val controller=new dom.AbortController()
+    val timeout=dom.window.setTimeout(()=>controller.abort(),10000)
+    val options=new dom.RequestInit{};options.signal=controller.signal
+    dom.fetch("/api/coach/notes-status",options).toFuture.flatMap{r=>if(!r.ok)throw new Exception("Note status unavailable")else r.json().toFuture}.onComplete{result=>
+      observing=false;dom.window.clearTimeout(timeout)
+      result match {case Success(raw)=>dispatch(ObservedNote(ticket,decodeNote(raw.asInstanceOf[js.Dynamic].note)));case Failure(_)=>()}
+    }
+  }
+  def endOnLeave(): Unit={
+    if(token.nonEmpty && sessionActive){
+      val options=new dom.RequestInit{};options.method=dom.HttpMethod.POST;options.headers=js.Dictionary("content-type"->"application/json","x-study-coach"->token);options.body="{}"
+      options.asInstanceOf[js.Dynamic].keepalive=true
+      dom.fetch("/api/coach/session-ended",options).toFuture.failed.foreach(_=>())
+    }
+  }
+  def mount(): Unit={
+    dom.document.title="study · Coach";render();WorkUI.mount()
+    dom.window.addEventListener("pagehide",(_:dom.Event)=>{WorkUI.pause();endOnLeave()})
+    dom.window.addEventListener("beforeunload",(e:dom.BeforeUnloadEvent)=>if(Coach.unsaved(model)|| !ready(model)){e.preventDefault();e.returnValue=""})
+    dom.fetch("/api/coach/problems").toFuture.flatMap(r=>r.json().toFuture).onComplete{
+      case Success(raw)=>try{val data=raw.asInstanceOf[js.Dynamic];token=str(data.token);notionReady=bool(data.notionConfigured);paths=array(data.problems).map(str);render();observeNotes();pollTimer=dom.window.setInterval(()=>observeNotes(),2000)}catch{case _:Throwable=>stage.appendChild(el("p","",t("Could not read problem list","문제 목록을 읽지 못했어")))}
+      case Failure(_)=>stage.appendChild(el("p","",t("Could not connect to local coach server","로컬 코치 서버에 연결하지 못했어")))
+    }
+  }
+}
