@@ -10,7 +10,7 @@ const serverOut = join(root, '../coach/verified.mjs');
 const work = join(root, '.build');
 mkdirSync(work, { recursive: true });
 prepareMarkdown(root);
-const inputs = ['shared/Core.scala','shared/Tea.scala','shared/Coach.scala','shared/Server.scala','browser/Main.scala','browser/CoachUI.scala','browser/WorkUI.scala','browser/Markdown.scala','browser/project.scala','verification/project.scala','verification/Laws.scala','verification/TeaLaws.scala','verification/CoachLaws.scala','verification/ServerLaws.scala','server/Exports.scala','server/project.scala','stainless.conf','build.mjs','markdown-assets.mjs','package.json','pnpm-lock.yaml'];
+const inputs = ['shared/Core.scala','shared/Tea.scala','shared/Coach.scala','shared/Server.scala','browser/Main.scala','browser/CoachUI.scala','browser/CoachRules.scala','browser/WorkUI.scala','browser/Markdown.scala','browser/project.scala','verification/project.scala','verification/Laws.scala','verification/TeaLaws.scala','verification/CoachLaws.scala','verification/ServerLaws.scala','server/Exports.scala','server/project.scala','stainless.conf','build.mjs','markdown-assets.mjs','package.json','pnpm-lock.yaml'];
 const hash = data => createHash('sha256').update(data).digest('hex');
 const sourceHash = hash(inputs.map(p => p+'\0'+readFileSync(join(root,p),'utf8')).join('\0'));
 const manifestPath = join(work,'manifest.json');
@@ -33,7 +33,7 @@ if (!summary || +summary[1]===0 || summary[1]!==summary[2] || +summary[3] || +su
 console.log(`Stainless: ${summary[2]}/${summary[1]} valid; 0 invalid; 0 unknown`);
 console.log('Scala.js: linking browser and server rules…');
 const temporary=join(work,'frontend.js');
-run(['package','browser/project.scala','shared/Core.scala','shared/Tea.scala','shared/Coach.scala','browser/Main.scala','browser/CoachUI.scala','browser/WorkUI.scala','browser/Markdown.scala','--main-class','study.Main','--js-mode','release','-o',temporary,'--force'],'browser-build.log');
+run(['package','browser/project.scala','shared/Core.scala','shared/Tea.scala','shared/Coach.scala','browser/Main.scala','browser/CoachUI.scala','browser/CoachRules.scala','browser/WorkUI.scala','browser/Markdown.scala','--main-class','study.Main','--js-mode','release','-o',temporary,'--force'],'browser-build.log');
 // The server module holds only the verified decision rules (shared/Server.scala) behind a thin facade; it has no main class.
 const serverTemporary=join(work,'verified.mjs');
 run(['package','server/project.scala','shared/Server.scala','server/Exports.scala','--js-mode','release','-o',serverTemporary,'--force'],'server-build.log');

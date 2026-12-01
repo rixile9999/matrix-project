@@ -1,6 +1,5 @@
 package study
 import Coach.*
-import AgentChoice.*
 object CoachLaws {
   def staleReply(m: Model, ticket: BigInt, frame: Frame, text: String): Boolean = {
     require(valid(m) && !accepts(m,ticket))
@@ -111,18 +110,6 @@ object CoachLaws {
       case _=>false
     }
   }.ensuring((r:Boolean)=>r)
-  def aSupportedEffortIsKept(recommendedModel: Boolean): Boolean = {
-    afterModelChange(true,recommendedModel)==KeepEffort()
-  }.ensuring((r: Boolean)=>r)
-  def theRecommendedEffortFollowsOnlyTheRecommendedModel(supported: Boolean, recommendedModel: Boolean): Boolean = {
-    afterModelChange(supported,recommendedModel) match {
-      case RecommendedEffort()=>recommendedModel && !supported
-      case _=>true
-    }
-  }.ensuring((r: Boolean)=>r)
-  def anUnsupportedEffortOnAnotherModelFallsBackToTheDefault(): Boolean = {
-    afterModelChange(false,false)==DefaultEffort()
-  }.ensuring((r: Boolean)=>r)
   def aStaleOrIdleStageChangesNothing(m: Model, ticket: BigInt, stage: String): Boolean = {
     require(valid(m) && !accepts(m,ticket))
     update(m,Stage(ticket,stage))==Transition(m,None())
@@ -175,41 +162,9 @@ object CoachLaws {
       case _=>true
     }
   }.ensuring((r: Boolean)=>r)
-  def theBookOfTheFieldWins(n: Note, field: String): Boolean = {
-    require(field!="" && bookFor(n.books,field)!="")
-    noteLink(n,field)==bookFor(n.books,field)
-  }.ensuring((r: Boolean)=>r)
-  def withoutABookTheDayPageIsShown(n: Note, field: String): Boolean = {
-    require(field=="" || bookFor(n.books,field)=="")
-    noteLink(n,field)==n.url
-  }.ensuring((r: Boolean)=>r)
-  def withoutAnyLinkNothingIsShown(n: Note, field: String): Boolean = {
-    require((field=="" || bookFor(n.books,field)=="") && n.url=="")
-    noteLink(n,field)==""
-  }.ensuring((r: Boolean)=>r)
-  def aBookOfAnotherFieldIsNeverUsed(field: String, other: String, url: String, tail: Books, day: String, status: String, error: String): Boolean = {
-    require(field!=other && bookFor(tail,field)=="")
-    noteLink(Note(status,error,day,MoreBooks(other,url,tail)),field)==day
-  }.ensuring((r: Boolean)=>r)
-  def anIdleOrUnknownStatusIsSilent(status: String): Boolean = {
-    require(status=="idle" || (status!="working" && status!="uploading" && status!="retrying" && status!="unconfigured" && status!="error"))
-    noteWord(status)=="" && !noteBusy(status)
-  }.ensuring((r: Boolean)=>r)
-  def eachKnownStatusHasItsOwnWord(): Boolean = {
-    noteWord("working")=="writing" && noteWord("uploading")=="uploading" && noteWord("retrying")=="retrying" && noteWord("unconfigured")=="unconfigured" && noteWord("error")=="error"
-  }.ensuring((r: Boolean)=>r)
-  def onlyWritingAndUploadingMove(status: String): Boolean = {
-    noteBusy(status)==(status=="working" || status=="uploading")
-  }.ensuring((r: Boolean)=>r)
-  def theErrorTextStaysInTheTooltip(status: String, error: String): Boolean = {
-    (!(status=="retrying" || status=="error") || noteHint(status,error)==error) && ((status=="retrying" || status=="error") || noteHint(status,error)=="")
-  }.ensuring((r: Boolean)=>r)
   def waitingDoesNotConsumeSolvingTime(c: Work.Clock, now: BigInt): Boolean = {
     require(Work.valid(c) && now>=0 && c.mode!=Work.Working())
     Work.advance(c,now).work==c.work
-  }.ensuring((r:Boolean)=>r)
-  def stuckRequestsAQuestion(): Boolean = {
-    Work.questionKind("모르겠다")==Child() && Work.questionKind("i don't know")==Child()
   }.ensuring((r:Boolean)=>r)
   def workingCountsElapsed(c: Work.Clock, now: BigInt): Boolean = {
     require(Work.valid(c) && now>=0 && c.mode==Work.Working())

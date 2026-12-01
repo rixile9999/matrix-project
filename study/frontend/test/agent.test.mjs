@@ -30,6 +30,9 @@ test('coach agent: recommended pair preselected, provider change resets it, the 
   assert.deepEqual(await texts('#coach-effort'),['default','medium','ultra']);
   await page.locator('#coach-effort').selectOption('ultra');await page.locator('#coach-model').selectOption('gpt-test-c');assert.deepEqual(await chosen(),{provider:'codex',model:'gpt-test-c',effort:null});
   await page.locator('#coach-model').selectOption('gpt-test-a');assert.deepEqual(await chosen(),{provider:'codex',model:'gpt-test-a',effort:''});
+  // a supported effort is kept; an unsupported one gives way to the recommended effort only on the recommended model
+  await page.locator('#coach-effort').selectOption('medium');await page.locator('#coach-model').selectOption('gpt-test-b');assert.deepEqual(await chosen(),{provider:'codex',model:'gpt-test-b',effort:'medium'});
+  await page.locator('#coach-effort').selectOption('ultra');await page.locator('#coach-model').selectOption('gpt-test-a');assert.deepEqual(await chosen(),{provider:'codex',model:'gpt-test-a',effort:'medium'});
   // a provider change selects that provider's recommended pair; the default is marked where nothing is recommended
   await page.locator('#coach-provider').selectOption('claude');assert.deepEqual(await chosen(),{provider:'claude',model:'sonnet',effort:'medium'});
   await page.locator('#coach-provider').selectOption('agy');assert.deepEqual(await chosen(),{provider:'agy',model:'',effort:null});

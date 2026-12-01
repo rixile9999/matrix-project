@@ -2,11 +2,12 @@ import { join } from 'node:path';
 import { existsSync, lstatSync } from 'node:fs';
 import { definesAny, requiredNames } from './note-examples.mjs';
 import { dateOf, dayNumber, escapeMarkdown, inline, problemTitle } from './note-text.mjs';
-import { noteEntry, noteHome, progressListed } from './verified.mjs';
+import { noteHome } from './verified.mjs';
+import { noteEntry, progressListed } from './rules.mjs';
 
 // Boundary for the day's notes. A day's note holds three things: the lessons of a problem on the day they are written, one line per
-// problem still in progress when the day is over, and the compact memorisation lines. Which event adds which of them is the verified
-// `noteEntry` rule (shared/Server.scala); submissions, verdicts, questions and examples are in the log and the review files, not in notes.
+// problem still in progress when the day is over, and the compact memorisation lines. Which event adds which of them is the
+// `noteEntry` rule (rules.mjs); submissions, verdicts, questions and examples are in the log and the review files, not in notes.
 // Text from records is escaped so it renders literally in a Markdown preview; sync-notion.mjs reads the same escapes back.
 export { escapeMarkdown };
 export const UNVERIFIED = '코치 설명 · Coach notes';
@@ -28,7 +29,7 @@ export function createEntryBuilder({ root, safeRead, rows, lessonsBlock = () => 
     return file && !solved(rows, row) && existsSync(file) ? requiredNames(safeRead(file)) : new Set();
   };
 
-  // One line per problem worked on `day` with no executed pass on record on or before that day. Whether it is listed is the verified rule;
+  // One line per problem worked on `day` with no executed pass on record on or before that day. Whether it is listed is `progressListed` (rules.mjs);
   // the facts are the day numbers of `today`, `day` and the problem's first pass.
   function progress(day, today) {
     const worked = new Map(), passed = new Map();

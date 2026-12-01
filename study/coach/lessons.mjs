@@ -10,7 +10,7 @@ import { spawnRun } from './grade.mjs';
 import { bookOf, writeBook } from './book.mjs';
 import { PROVIDERS, checkItems, countsOf, dayBlock, isEmpty, lessonsFileText, readLessonsFiles, readMaterial, renderItems, titlesOf, verifyItems } from './note-lessons.mjs';
 import { problemTitle } from './note-text.mjs';
-import { lessonsAreDue } from './verified.mjs';
+import { lessonsAreDue } from './rules.mjs';
 
 const FIELD = /^[-a-zA-Z0-9_]+$/, ID = /^p\d+$/;
 export const isPass = row => row?.event === 'reviewed' && row.judge === 'tests' && row.verdict === 'pass';

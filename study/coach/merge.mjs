@@ -1,6 +1,6 @@
 // The merge of a field book: one coach call picks which items say the same thing, writes no text, and the server keeps the choice in
 // `<field>/NOTES.merge.md`. Facts and effects are here; which groups are accepted, which items are left out and when it is due are the
-// verified rules `acceptsMergeGroups`, `mergeKeeps`, `mergeIsDue` and `mergeIsWorthAsking`.
+// rules `acceptsMergeGroups` and `mergeKeeps` (verified) and `mergeIsDue` and `mergeIsWorthAsking` (plain, rules.mjs).
 import { appendFileSync, existsSync, linkSync, lstatSync, unlinkSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -8,7 +8,8 @@ import { askCoach, checkMerge } from './index.mjs';
 import { MERGE_FILE, SECTIONS, bookItems, bookParts, composeBook, countLeftOut, isField, mergeFileText, readGoal, writeBook } from './book.mjs';
 import { PROVIDERS } from './note-lessons.mjs';
 import { isPass, lessonsPath, readRows, safeReader } from './lessons.mjs';
-import { acceptsMergeGroups, mergeIsDue, mergeIsWorthAsking } from './verified.mjs';
+import { acceptsMergeGroups } from './verified.mjs';
+import { mergeIsDue, mergeIsWorthAsking } from './rules.mjs';
 
 const fail = message => { throw new Error(message); };
 const LETTER = { lessons: 'L', errors: 'E', terms: 'T' }, SECTION = { L: 'lessons', E: 'errors', T: 'terms' };

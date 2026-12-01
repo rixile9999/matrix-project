@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { runTests } from './grade.mjs';
 
 // Boundary for a coach-proposed smaller problem: text screening, the generated tests file, the problem file, and the two executions
-// that verify it. Whether the child is published is decided by the verified `publishesChild` rule; nothing here decides that.
+// that verify it. Whether the child is published is decided by the `publishesChild` rule (rules.mjs); nothing here decides that.
 // The screen raises the bar for generated code; it is not a sandbox. Verification runs it locally with the learner's privileges.
 const LIMITS = { title: 200, prompt: 4000, signature: 400, setup: 4000, solution: 8000, expression: 400 };
 const FORBIDDEN = [

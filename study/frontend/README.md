@@ -26,8 +26,9 @@ flowchart LR
 | `shared/Core.scala` | 학습 전이·이력·판정 수정, ADT 단계 / learning transitions, history, correction, ADT phases |
 | `shared/Tea.scala` | Model·Msg·Effect·update·present. 선택·초안·언어·요청 식별·저장 스냅샷의 단일 소유자 / sole application-state owner |
 | `browser/Main.scala` | JSON 입력 검사, DOM 표시, 효과 실행. `dispatch`만 update의 결과를 설치 / boundary adapter; only dispatch installs update results |
+| `browser/CoachRules.scala` | 화면이 쓰는 일반 순수 함수(노트 링크·상태 단어, 모델 변경 뒤 강도, 막힘 분류). 증명 없음, 브라우저 검사로 확인 / plain pure screen decisions (note link and word, effort after a model change, stuck routing); not proved, covered by browser checks |
 | `verification/Laws.scala`, `TeaLaws.scala` | 실제 코어·앱의 보존 법칙 / universal laws over actual runtime source |
-| `shared/Server.scala`, `verification/ServerLaws.scala` | 서버의 판정·기록·채점 파일 선택·제출 계획·응답 경로 규칙과 법칙 / the server's verdict, record, tests-file, submit and reply-route rules and their laws |
+| `shared/Server.scala`, `verification/ServerLaws.scala` | 서버의 판정·기록·제출 계획·목표·노트 행선지·책 합치기 규칙과 법칙(한 줄 조건은 `../coach/rules.mjs`) / the server's verdict, record, submit, goal, note-home and book-merge rules and their laws (one-line conditions are plain functions in `../coach/rules.mjs`) |
 | `server/Exports.scala` | 검증된 규칙을 JS에 내보내는 얇은 파사드(판단 없음). 산출물 `../coach/verified.mjs` / thin JS facade over the proved rules, no decisions; output `../coach/verified.mjs` |
 
 `update: (Model, Msg, time) → Transition(Model, Effect)`와 `present: Model → View`는 순수 함수다. 작업은 한 이벤트당 최대 하나의 Effect 값으로 반환한다. 타이머는 View의 절대 마감 시각을 구독하고 Msg로 돌아온다. 시간·난수는 경계에서 입력한다.
@@ -92,9 +93,9 @@ Stainless, its solver, compilers and runtimes are trusted. Verification and brow
 
 `/learn` uses a separate pure TEA state (`Coach.scala`) and browser interpreter (`CoachUI.scala`). It supports provider, model and effort selection (the catalogue comes from the server; a recommended pair is marked and the choice is kept per provider in `localStorage`), chat, verified smaller problems, parent restoration, answer submission and archived examples. Draft-save/attachment buttons are removed; Tab/Shift+Tab indent/outdent answers. Coach laws verify that the chosen agent travels with every request and cannot change mid-request, stale-response rejection, duplicate-request suppression, parent restoration and separation of chat from submission. CLI/file/browser wiring remains integration-tested.
 
-전체 공유 Scala 검증은 994/994 valid, invalid·unknown 0. Chrome 검사는 암기 4개와 코치·노트·작성 이력·제출 피드백·채점 표시·다음 단계 8개다. 제출 뒤 서버가 준 `verdict`·`grade`를 답안 옆에 한 단어와 출력으로 보여 주며, 피드백·채팅은 이를 지우지 않는다. 같은 문제를 가리키는 “모르겠어” 응답(문법 예제)은 하위 문제로 내려가지 않는다. 문제를 열기 전에는 복습할 카드·노트를 알린다(강제 아님). [연결·저장 범위](../coach/README.md)를 참고한다. 생성 문제의 교육적 정확성은 증명하지 않는다. 기존 미검증 제안(`.proposal.md`)은 답안을 별도 파일로 제출할 수 있으며 검증·채점 여부는 바뀌지 않는다. 새 하위 문제는 실행 검증을 통과해야만 정식 문제로 게시된다.
+전체 공유 Scala 검증은 915/915 valid, invalid·unknown 0. Chrome 검사는 암기 4개와 코치·노트·작성 이력·제출 피드백·채점 표시·다음 단계 8개다. 제출 뒤 서버가 준 `verdict`·`grade`를 답안 옆에 한 단어와 출력으로 보여 주며, 피드백·채팅은 이를 지우지 않는다. 같은 문제를 가리키는 “모르겠어” 응답(문법 예제)은 하위 문제로 내려가지 않는다. 문제를 열기 전에는 복습할 카드·노트를 알린다(강제 아님). [연결·저장 범위](../coach/README.md)를 참고한다. 생성 문제의 교육적 정확성은 증명하지 않는다. 기존 미검증 제안(`.proposal.md`)은 답안을 별도 파일로 제출할 수 있으며 검증·채점 여부는 바뀌지 않는다. 새 하위 문제는 실행 검증을 통과해야만 정식 문제로 게시된다.
 
-All shared Scala: 893/893 valid, zero invalid/unknown. Chrome coverage: four recall checks and eight coach/note/work-history/submission/grading/next-step integration checks. After a submit the server's `verdict` and `grade` show beside the answer as one word plus the output; feedback and chat never erase them. An "I don't know" reply for the same problem (a syntax example) is not a descent into a child. Before a problem is open, due cards and notes are nudged, never enforced. See [adapter and persistence boundaries](../coach/README.md). Generated problem quality is not proved. Existing unverified proposals (`.proposal.md`) accept separate answer files without implying verification or grading; a new smaller problem becomes a regular problem only after execution-based verification.
+All shared Scala: 915/915 valid, zero invalid/unknown. Chrome coverage: four recall checks and eight coach/note/work-history/submission/grading/next-step integration checks. After a submit the server's `verdict` and `grade` show beside the answer as one word plus the output; feedback and chat never erase them. An "I don't know" reply for the same problem (a syntax example) is not a descent into a child. Before a problem is open, due cards and notes are nudged, never enforced. See [adapter and persistence boundaries](../coach/README.md). Generated problem quality is not proved. Existing unverified proposals (`.proposal.md`) accept separate answer files without implying verification or grading; a new smaller problem becomes a regular problem only after execution-based verification.
 
 ## Markdown·학습 노트 / Markdown and study notes
 
@@ -122,8 +123,8 @@ While a submit, feedback, chat, smaller-problem or example request is pending, t
 
 ## 작성 이력과 풀이 시계 / Work history and solving clock
 
-`WorkUI.scala`가 편집·탭 전환·코치 대기·전송을 연결하고 `Coach.scala`의 순수 `Work`가 시간을 계산한다. 시간 갱신은 답안 DOM을 다시 만들지 않는다. `CoachLaws.scala`는 대기 시간을 풀이 시간에 더하지 않음, 실제 풀이 구간의 정확한 누적, 음수 없는 남은 시간, 명시적 막힘의 하위 문제 분류를 검증한다. HTTP/Markdown·복구 저장소·시계 관측·에이전트 진단은 경계다.
+`WorkUI.scala`가 편집·탭 전환·코치 대기·전송을 연결하고 `Coach.scala`의 순수 `Work`가 시간을 계산한다. 시간 갱신은 답안 DOM을 다시 만들지 않는다. `CoachLaws.scala`는 대기 시간을 풀이 시간에 더하지 않음, 실제 풀이 구간의 정확한 누적, 음수 없는 남은 시간을 검증한다. 명시적 막힘의 하위 문제 분류는 `CoachRules.scala`의 일반 함수이며 `test/work.test.mjs`·`test/grading.test.mjs`가 검사한다. HTTP/Markdown·복구 저장소·시계 관측·에이전트 진단은 경계다.
 
-`WorkUI.scala` connects editing, navigation, waiting and persistence; the pure `Work` policy accounts for time. Timer updates do not recreate the editor. Laws cover excluding coaching/away time, exact accumulation while working, nonnegative remaining time and explicit stuck-question routing. Browser storage, clock observations, HTTP/Markdown and agent diagnoses are boundaries.
+`WorkUI.scala` connects editing, navigation, waiting and persistence; the pure `Work` policy accounts for time. Timer updates do not recreate the editor. Laws cover excluding coaching/away time, exact accumulation while working, and nonnegative remaining time. Explicit stuck-question routing is a plain function in `CoachRules.scala`, checked by `test/work.test.mjs` and `test/grading.test.mjs`. Browser storage, clock observations, HTTP/Markdown and agent diagnoses are boundaries.
 
 검사: `node --test coach/test/`, `pnpm -C frontend test`. `work.test.mjs`는 변경 재생·전송 재시도·요청 체크포인트·오프라인 편집 복구·측정값 제출을 확인한다. [저장 형식과 복구 한계](../coach/README.md)를 참고한다.

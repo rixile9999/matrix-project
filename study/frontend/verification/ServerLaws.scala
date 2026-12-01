@@ -105,32 +105,6 @@ object ServerLaws {
     record(review,logged,hasTests,run)==record(review,logged,hasTests,NotRun())
   }.ensuring((r: Boolean)=>r)
 
-  // ---- tests file ----
-  def chosenFileExists(s: Boolean, p: Boolean, ks: Boolean, kp: Boolean, proposal: Boolean): Boolean = {
-    chooseTests(s,p,ks,kp,proposal) match {
-      case ScalaTests()=>s && !proposal
-      case PythonTests()=>p && !proposal
-      case NoTests()=>true
-    }
-  }.ensuring((r: Boolean)=>r)
-  def ambiguousWithoutKeyIsNotGraded(ks: Boolean, kp: Boolean, proposal: Boolean): Boolean = {
-    require(!ks && !kp)
-    chooseTests(true,true,ks,kp,proposal)==NoTests()
-  }.ensuring((r: Boolean)=>r)
-  def keyBreaksTheTie(ks: Boolean, kp: Boolean): Boolean = {
-    require(ks || kp)
-    chooseTests(true,true,ks,kp,false)==(if(ks)ScalaTests() else PythonTests())
-  }.ensuring((r: Boolean)=>r)
-  def singleFileIsChosen(s: Boolean, ks: Boolean, kp: Boolean): Boolean = {
-    chooseTests(s,!s,ks,kp,false)==(if(s)ScalaTests() else PythonTests())
-  }.ensuring((r: Boolean)=>r)
-  def noFileIsNoTests(ks: Boolean, kp: Boolean, proposal: Boolean): Boolean = {
-    chooseTests(false,false,ks,kp,proposal)==NoTests()
-  }.ensuring((r: Boolean)=>r)
-  def proposalIsNeverGraded(s: Boolean, p: Boolean, ks: Boolean, kp: Boolean): Boolean = {
-    chooseTests(s,p,ks,kp,true)==NoTests()
-  }.ensuring((r: Boolean)=>r)
-
   // ---- submit ----
   def fileIsWrittenOnlyForANewSubmission(f: SubmitFacts): Boolean = {
     !writesFile(submit(f)) || (!f.sameId && !repeat(f))
@@ -173,17 +147,6 @@ object ServerLaws {
       case Proceed(false,_,false)=>f.sameId && f.sameBody
       case _=>true
     }
-  }.ensuring((r: Boolean)=>r)
-
-  // ---- reply route ----
-  def factOnlyWithoutSubproblem(sub: Boolean, fact: Boolean): Boolean = {
-    route(sub,fact)!=FactReply() || (!sub && fact)
-  }.ensuring((r: Boolean)=>r)
-  def descendExactlyWithSubproblem(sub: Boolean, fact: Boolean): Boolean = {
-    (route(sub,fact)==Descend())==sub
-  }.ensuring((r: Boolean)=>r)
-  def neitherIsRejected(): Boolean = {
-    route(false,false)==Reject()
   }.ensuring((r: Boolean)=>r)
 
   // ---- learning goal ----
@@ -252,43 +215,6 @@ object ServerLaws {
   }.ensuring((r: Boolean)=>r)
   def aPassedRootWithoutAGoalStays(): Boolean = {
     nextStep(true,false,false,NoGoal())==Stay()
-  }.ensuring((r: Boolean)=>r)
-
-  // ---- a smaller problem is published only if it can be graded ----
-  def noChildWithoutARequest(screened: Boolean, solutionPassed: Boolean, stubFailed: Boolean): Boolean = {
-    !publishChild(false,screened,solutionPassed,stubFailed)
-  }.ensuring((r: Boolean)=>r)
-  def noChildFromUnscreenedText(requested: Boolean, solutionPassed: Boolean, stubFailed: Boolean): Boolean = {
-    !publishChild(requested,false,solutionPassed,stubFailed)
-  }.ensuring((r: Boolean)=>r)
-  def noChildWithoutAPassingSolution(requested: Boolean, screened: Boolean, stubFailed: Boolean): Boolean = {
-    !publishChild(requested,screened,false,stubFailed)
-  }.ensuring((r: Boolean)=>r)
-  def noChildWhenAStubPassesItsCases(requested: Boolean, screened: Boolean, solutionPassed: Boolean): Boolean = {
-    !publishChild(requested,screened,solutionPassed,false)
-  }.ensuring((r: Boolean)=>r)
-  def aVerifiedRequestedChildIsPublished(): Boolean = {
-    publishChild(true,true,true,true)
-  }.ensuring((r: Boolean)=>r)
-
-  // ---- which model and effort a coach request may run with ----
-  def anUnknownProviderIsNeverAccepted(f: AgentFacts): Boolean = {
-    require(!f.providerKnown)
-    !acceptsAgent(f)
-  }.ensuring((r: Boolean)=>r)
-  def anAcceptedModelIsListed(f: AgentFacts): Boolean = {
-    require(acceptsAgent(f) && f.modelGiven)
-    f.modelListed
-  }.ensuring((r: Boolean)=>r)
-  def anAcceptedEffortBelongsToAListedModelThatSupportsIt(f: AgentFacts): Boolean = {
-    require(acceptsAgent(f) && f.effortGiven)
-    f.modelGiven && f.modelListed && f.effortSupported
-  }.ensuring((r: Boolean)=>r)
-  def theCliDefaultIsAlwaysAccepted(): Boolean = {
-    acceptsAgent(AgentFacts(true,false,false,false,false))
-  }.ensuring((r: Boolean)=>r)
-  def aListedChoiceIsAccepted(effortGiven: Boolean): Boolean = {
-    acceptsAgent(AgentFacts(true,true,true,effortGiven,effortGiven))
   }.ensuring((r: Boolean)=>r)
 
   // ---- where an item of the day's notes goes ----
@@ -393,124 +319,6 @@ object ServerLaws {
     place(t)==Pending()
   }.ensuring((r: Boolean)=>r)
 
-  // ---- the lessons of a problem are written once, after its executed pass ----
-  def aProblemWithLessonsIsNeverProcessedAgain(passed: Boolean, root: Boolean): Boolean = {
-    !lessonsDue(passed,root,true)
-  }.ensuring((r: Boolean)=>r)
-  def anUnpassedProblemHasNoLessonsDue(root: Boolean, hasLessons: Boolean): Boolean = {
-    !lessonsDue(false,root,hasLessons)
-  }.ensuring((r: Boolean)=>r)
-  def aChildOrProposalHasNoLessonsDue(passed: Boolean, hasLessons: Boolean): Boolean = {
-    !lessonsDue(passed,false,hasLessons)
-  }.ensuring((r: Boolean)=>r)
-  def aPassedRootWithoutLessonsIsDue(): Boolean = {
-    lessonsDue(true,true,false)
-  }.ensuring((r: Boolean)=>r)
-
-  def aLessonsJobNeverStartsWhileTheLearnerIsServed(due: Boolean, waitOver: Boolean): Boolean = {
-    !lessonsStart(due,true,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def aLessonsJobThatIsNotDueNeverStarts(busy: Boolean, waitOver: Boolean): Boolean = {
-    !lessonsStart(false,busy,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def aLessonsJobStartsOnceDueIdleAndPastItsWait(): Boolean = {
-    lessonsStart(true,false,true)
-  }.ensuring((r: Boolean)=>r)
-  def aLessonsJobWaitsOutItsBackoff(due: Boolean, busy: Boolean): Boolean = {
-    !lessonsStart(due,busy,false)
-  }.ensuring((r: Boolean)=>r)
-
-  // ---- what an event adds to the day's note ----
-  def aSubmissionVerdictQuestionOrExampleHasNoEntryOfItsOwn(e: Event): Boolean = {
-    require(e==Submitted() || e==Judged() || e==Asked() || e==ExampleSaved())
-    entryFor(e)==NoEntry()
-  }.ensuring((r: Boolean)=>r)
-  def aDrillOrRecallIsOneCompactLine(e: Event): Boolean = {
-    require(e==Drilled() || e==Recalled())
-    entryFor(e)==CompactLine()
-  }.ensuring((r: Boolean)=>r)
-  def anOldSessionEndAddsNothing(): Boolean = {
-    entryFor(SessionEnded())==NoEntry()
-  }.ensuring((r: Boolean)=>r)
-  def aClosedDayListsTheUnfinished(): Boolean = {
-    entryFor(DayClosed())==ProgressLines()
-  }.ensuring((r: Boolean)=>r)
-  def writtenLessonsAreOneBlock(): Boolean = {
-    entryFor(LessonsWritten())==LessonsBlock()
-  }.ensuring((r: Boolean)=>r)
-
-  // ---- which problems a closed day lists ----
-  def todayIsNeverClosed(today: BigInt, day: BigInt, worked: Boolean, hasPass: Boolean, passDay: BigInt): Boolean = {
-    require(day>=today)
-    !progressLine(today,day,worked,hasPass,passDay)
-  }.ensuring((r: Boolean)=>r)
-  def aProblemPassedOnOrBeforeTheDayIsNeverListed(today: BigInt, day: BigInt, worked: Boolean, passDay: BigInt): Boolean = {
-    require(passDay<=day)
-    !progressLine(today,day,worked,true,passDay)
-  }.ensuring((r: Boolean)=>r)
-  def anUntouchedProblemIsNeverListedAsInProgress(today: BigInt, day: BigInt, hasPass: Boolean, passDay: BigInt): Boolean = {
-    !progressLine(today,day,false,hasPass,passDay)
-  }.ensuring((r: Boolean)=>r)
-  def aWorkedUnpassedProblemOfAPastDayIsListed(today: BigInt, day: BigInt, passDay: BigInt): Boolean = {
-    require(day<today)
-    progressLine(today,day,true,false,passDay)
-  }.ensuring((r: Boolean)=>r)
-  def aProblemPassedAfterTheDayIsStillListedForIt(today: BigInt, day: BigInt, passDay: BigInt): Boolean = {
-    require(day<today && passDay>day)
-    progressLine(today,day,true,true,passDay)
-  }.ensuring((r: Boolean)=>r)
-  /** The lessons block of a problem is dated on or after its pass day, so it never shares a day with that problem's in-progress line. */
-  def aProgressLineAndTheLessonsOfTheSameProblemNeverShareADay(today: BigInt, day: BigInt, worked: Boolean, passDay: BigInt, lessonsDay: BigInt): Boolean = {
-    require(lessonsDay>=passDay && progressLine(today,day,worked,true,passDay))
-    lessonsDay!=day
-  }.ensuring((r: Boolean)=>r)
-
-  // ---- uploading to Notion ----
-  def identicalContentIsNeverUploaded(configured: Boolean, content: String, settled: Boolean, waitOver: Boolean): Boolean = {
-    !uploadDue(configured,content,content,settled,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def nothingIsUploadedWhileUnconfigured(content: String, sent: String, settled: Boolean, waitOver: Boolean): Boolean = {
-    !uploadDue(false,content,sent,settled,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def nothingIsUploadedBeforeTheContentSettles(configured: Boolean, content: String, sent: String, waitOver: Boolean): Boolean = {
-    !uploadDue(configured,content,sent,false,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def nothingIsUploadedDuringTheWaitAfterAFailure(configured: Boolean, content: String, sent: String, settled: Boolean): Boolean = {
-    !uploadDue(configured,content,sent,settled,false)
-  }.ensuring((r: Boolean)=>r)
-  def changedSettledContentIsUploadedOnceConfiguredAndPastTheWait(content: String, sent: String): Boolean = {
-    require(content!=sent)
-    uploadDue(true,content,sent,true,true)
-  }.ensuring((r: Boolean)=>r)
-
-  // ---- the note line ----
-  def aPausedErrorIsAlwaysShown(f: StatusFacts): Boolean = {
-    require(f.paused)
-    shown(f)==Paused()
-  }.ensuring((r: Boolean)=>r)
-  def writingIsShownUnlessPaused(f: StatusFacts): Boolean = {
-    require(!f.paused && f.writing)
-    shown(f)==Working()
-  }.ensuring((r: Boolean)=>r)
-  def anUploadIsShownWhenNothingIsBeingWritten(f: StatusFacts): Boolean = {
-    require(!f.paused && !f.writing && f.uploading)
-    shown(f)==Uploading()
-  }.ensuring((r: Boolean)=>r)
-  def aFailedItemIsShownAsRetrying(f: StatusFacts): Boolean = {
-    require(!f.paused && !f.writing && !f.uploading && f.failed)
-    shown(f)==Retrying()
-  }.ensuring((r: Boolean)=>r)
-  def anItemWaitingForNotionIsShownAsUnconfigured(f: StatusFacts): Boolean = {
-    require(!f.paused && !f.writing && !f.uploading && !f.failed && f.unconfigured)
-    shown(f)==Unconfigured()
-  }.ensuring((r: Boolean)=>r)
-  def idleOnlyWhenNothingIsUnfinished(f: StatusFacts): Boolean = {
-    shown(f)!=Idle() || (!f.paused && !f.writing && !f.uploading && !f.failed && !f.unconfigured)
-  }.ensuring((r: Boolean)=>r)
-  def nothingUnfinishedIsIdle(): Boolean = {
-    shown(StatusFacts(false,false,false,false,false))==Idle()
-  }.ensuring((r: Boolean)=>r)
-
   // ---- merging the items of a field book: which proposed groups are accepted ----
   def aKeeperIsAnExistingItem(count: BigInt, used: Ids, keep: BigInt, drops: Ids): Boolean = {
     require(groupOk(count,used,keep,drops))
@@ -608,39 +416,5 @@ object ServerLaws {
       case Stands(_,t)=>withoutGroupsEverySectionIsUnchanged(t)
       case _=>true
     }) && allOn(keeps(s))
-  }.ensuring((r: Boolean)=>r)
-
-  // ---- merging the items of a field book: when ----
-  def aMergeIsNeverDueBeforeTheGoalIsMet(met: Criteria, lessons: Criteria, hasMerge: Boolean, busy: Boolean, waitOver: Boolean): Boolean = {
-    require(!allMet(met))
-    !mergeDue(met,lessons,hasMerge,busy,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def aMergeIsNeverDueWithoutAGoal(lessons: Criteria, hasMerge: Boolean, busy: Boolean, waitOver: Boolean): Boolean = {
-    !mergeDue(End(),lessons,hasMerge,busy,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def aMergeIsNeverDueBeforeEveryLessonsFileExists(met: Criteria, lessons: Criteria, hasMerge: Boolean, busy: Boolean, waitOver: Boolean): Boolean = {
-    require(!allMet(lessons))
-    !mergeDue(met,lessons,hasMerge,busy,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def aMergeIsNeverDueTwice(met: Criteria, lessons: Criteria, busy: Boolean, waitOver: Boolean): Boolean = {
-    !mergeDue(met,lessons,true,busy,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def aMergeNeverStartsWhileTheLearnerIsServed(met: Criteria, lessons: Criteria, hasMerge: Boolean, waitOver: Boolean): Boolean = {
-    !mergeDue(met,lessons,hasMerge,true,waitOver)
-  }.ensuring((r: Boolean)=>r)
-  def aMergeWaitsOutItsBackoff(met: Criteria, lessons: Criteria, hasMerge: Boolean, busy: Boolean): Boolean = {
-    !mergeDue(met,lessons,hasMerge,busy,false)
-  }.ensuring((r: Boolean)=>r)
-  def aMergeIsDueOnceEverythingHolds(met: Criteria, lessons: Criteria): Boolean = {
-    require(met!=End() && allMet(met) && allMet(lessons))
-    mergeDue(met,lessons,false,false,true)
-  }.ensuring((r: Boolean)=>r)
-  def aBookWithFewerThanTwoItemsInEverySectionAsksNothing(lessons: BigInt, errors: BigInt, terms: BigInt): Boolean = {
-    require(lessons<2 && errors<2 && terms<2)
-    !worthAsking(lessons,errors,terms)
-  }.ensuring((r: Boolean)=>r)
-  def aSectionWithTwoItemsIsWorthAsking(lessons: BigInt, errors: BigInt, terms: BigInt): Boolean = {
-    require(lessons>=2 || errors>=2 || terms>=2)
-    worthAsking(lessons,errors,terms)
   }.ensuring((r: Boolean)=>r)
 }

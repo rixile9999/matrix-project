@@ -6,7 +6,7 @@ import { isModelId, isEffort } from './providers.mjs';
 
 // Which models and reasoning efforts each coach CLI offers, found at run time. Only the fields named here are read from the CLIs'
 // own files (they also hold credentials and endpoints); nothing else is returned, logged or stored. Whether a request may use a
-// choice is decided by the verified `acceptsAgent` rule in the HTTP boundary, from facts read out of this catalogue.
+// choice is decided by the `acceptsAgent` rule (rules.mjs) in the HTTP boundary, from facts read out of this catalogue.
 export const PROVIDER_IDS = Object.freeze(['codex', 'claude', 'qwen', 'agy']);
 export const AGENT_NAMES = Object.freeze({ codex: 'Codex', claude: 'Claude Code', qwen: 'Qwen Code', agy: 'agy' });
 export const MAX_MODELS = 60;

@@ -10,11 +10,11 @@ import {bookPage,bookVersion,isField} from './book.mjs';
 import {isPass,lessonsPath,produceLessons,providerOf} from './lessons.mjs';
 import {fieldProvider,mergeFacts,produceMerge} from './merge.mjs';
 import {dayBlock,parseLessonsFile} from './note-lessons.mjs';
-import {lessonsAreDue,lessonsMayStart,mergeIsDue,noteStatus,uploadIsDue} from './verified.mjs';
+import {lessonsAreDue,lessonsMayStart,mergeIsDue,noteStatus,uploadIsDue} from './rules.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
-// What each event adds to the note is the verified `noteEntry` rule; the lessons of a passed root problem are a job of their own (the verified
-// `lessonsDue` rule decides whether one is queued). A drill or a recall is one compact line at once; a day that is over gets its `진행 중` lines.
-// Whether lessons start, whether a local file is uploaded and what the note line shows are verified rules too (`lessonsMayStart`, `uploadIsDue`,
+// What each event adds to the note is the `noteEntry` rule (rules.mjs); the lessons of a passed root problem are a job of their own (the
+// `lessonsAreDue` rule decides whether one is queued). A drill or a recall is one compact line at once; a day that is over gets its `진행 중` lines.
+// Whether lessons start, whether a local file is uploaded and what the note line shows are plain rules too (`lessonsMayStart`, `uploadIsDue`,
 // `noteStatus`); this file reads the facts for them and does the writing and the sending. The merge of a field's book once its goal is
 // complete (`mergeIsDue`, coach/merge.mjs) is a step of its own with its own state and wait; its failure holds nothing else back.
 const FIELD=/^[-a-zA-Z0-9_]+$/;
@@ -55,7 +55,7 @@ export function createAutoNotes(root,{generate=askCoach,sync,afterSave=async()=>
  // had a job starts with what is on disk as its baseline: nothing is uploaded until the file changes.
  const freshDay=h=>({sent:'',seen:h,seenAt:now().getTime(),attempts:0,next:0,status:'synced',error:'',url:''});
  const markSent=(date,h,url)=>{const d=state.days[date]??=freshDay(h);d.sent=h;d.attempts=0;d.next=0;d.status='synced';d.error='';if(url)d.url=url;};
- // What the screen shows: the verified rule decides the status from facts read over every unfinished job, book and day.
+ // What the screen shows: the `noteStatus` rule decides the status from facts read over every unfinished job, book and day.
  const view=()=>{
    const ok=configured(),open=state.jobs.filter(j=>!finished(j)),waiting=Object.values(state.books).filter(b=>b.sync!=='synced'),days=Object.values(state.days);
    const changed=days.filter(d=>d.sent!==d.seen),failing=[...open,...waiting,...days,...Object.values(state.merges)].filter(x=>x.status==='retrying');
@@ -189,7 +189,7 @@ export function createAutoNotes(root,{generate=askCoach,sync,afterSave=async()=>
      }catch(e){if(state.books[field]){state.books[field].error=e.message;persist();}}
    }
  }
- // The merge of a field's book (coach/merge.mjs): the verified `mergeIsDue` decides from facts read here, the coach call writes nothing but the merge
+ // The merge of a field's book (coach/merge.mjs): `mergeIsDue` decides from facts read here, the coach call writes nothing but the merge
  // file and the regenerated book, and a failure waits with the same backoff as the lessons without touching any job, day or book upload.
  const mergeFields=()=>readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory()&&isField(d.name)&&existsSync(join(root,d.name,'GOAL.md'))).map(d=>d.name);
  async function mergeBooks(rows){

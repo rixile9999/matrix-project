@@ -7,7 +7,8 @@ import { createWorkStore, limitMillis } from './work.mjs';
 import { createLearningStore } from './learning.mjs';
 import { runTests, reviewText, reviewOutput, numberOrNull } from './grade.mjs';
 import { screen, verifySubproblem, problemSource } from './subproblem.mjs';
-import { chooseTests, needsRun, reviewPlan, submitPlan, replyRoute, publishesChild, acceptsAgent } from './verified.mjs';
+import { needsRun, reviewPlan, submitPlan } from './verified.mjs';
+import { chooseTests, replyRoute, publishesChild, acceptsAgent } from './rules.mjs';
 import { createCatalogue, emptyAgent, emptyCatalogue, PROVIDER_IDS } from './agents.mjs';
 
 const hash = s => createHash('sha256').update(s).digest('hex');
@@ -27,7 +28,7 @@ const nobody = () => ({ cards: 0, notes: [] });
 const marks = chosen => ({ ...(chosen.model ? { model: chosen.model } : {}), ...(chosen.effort ? { effort: chosen.effort } : {}) });
 const frontMatter = (chosen, quote = text => text) => (chosen.model ? '\nmodel: ' + quote(chosen.model) : '') + (chosen.effort ? '\neffort: ' + quote(chosen.effort) : '');
 // `agents` is an async function returning the catalogue of models and efforts; by default it is discovered from the installed CLIs
-// (`discovery` may set `home` and the `agy` executable). The catalogue is read here; whether a request may use it is the verified `acceptsAgent`.
+// (`discovery` may set `home` and the `agy` executable). The catalogue is read here; whether a request may use it is `acceptsAgent` (rules.mjs).
 export function createCoachHandler(directory, { ask = askCoach, notes = {}, review = nobody, grader = {}, agents, discovery = {} } = {}) {
   const root = realpathSync(directory), token = randomUUID();let busy=false;
   // What the one operation in flight is doing, for the screen's wait indicator: 'saving', 'grading', 'coach', 'checking', or '' when idle.
@@ -245,7 +246,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
         if(!unchanged())fail(409,'Context changed while coach was responding; retry.');
         const at=new Date().toISOString();let examplePath='';
         // A subproblem reply is a smaller graded problem, or a missing syntax/API fact; validate before anything is written.
-        // Whether a reply carries a subproblem or a valid fact is read here; the verified `replyRoute` picks descend, fact or reject.
+        // Whether a reply carries a subproblem or a valid fact is read here; `replyRoute` (rules.mjs) picks descend, fact or reject.
         let route=null,fact=null;
         if(b.action==='subproblem'){
           const ok=item=>item&&typeof item.title==='string'&&item.title.trim();
@@ -258,7 +259,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
         if(b.action==='example'||route==='descend'){
           if(typeof reply.message!=='string'||!reply.message.trim()||reply.message.length>16000)fail(502,b.action==='example'?'Missing example':'Missing subproblem');
         }
-        // A smaller problem is published only if its generated tests accept the reference solution and reject a body-less stub (verified `publishesChild`).
+        // A smaller problem is published only if its generated tests accept the reference solution and reject a body-less stub (`publishesChild`, rules.mjs).
         // The reference solution lives in memory for that one check: it is never written, logged or sent.
         let child=null;
         if(route==='descend'){

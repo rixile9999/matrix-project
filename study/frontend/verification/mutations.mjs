@@ -11,7 +11,6 @@ const source=Object.fromEntries(files.map(p=>[p,readFileSync(join(root,p),'utf8'
 const mutants=[
   {name:'working-clock-frozen',file:'shared/Coach.scala',edits:[['case Working()=>c.copy(work=c.work+delta,last=next)','case Working()=>c.copy(last=next)']]},
   {name:'coach-wait-charges-solving-time',file:'shared/Coach.scala',edits:[['case Coaching()=>c.copy(coach=c.coach+delta,last=next)','case Coaching()=>c.copy(work=c.work+delta,coach=c.coach+delta,last=next)']]},
-  {name:'stuck-remains-chat',file:'shared/Coach.scala',edits:[['if(stuck(text))Coach.Child()else Coach.Chat()','Coach.Chat()']]},
   {name:'submission-remains-dirty',file:'shared/Coach.scala',edits:[['f.copy(saved=w.frame.draft,submission=result.submission,verdict=result.verdict,grade=result.grade,nextProblem=result.nextProblem,learningStatus=result.learningStatus)','f.copy(submission=result.submission,verdict=result.verdict,grade=result.grade,nextProblem=result.nextProblem,learningStatus=result.learningStatus)']]},
   {name:'submission-skips-feedback',file:'shared/Coach.scala',edits:[['if(result.submission=="")Transition(next,None())else','if(true)Transition(next,None())else']]},
   {name:'feedback-overwrites-edits',file:'shared/Coach.scala',edits:[['case Feedback()=>Transition(base.copy(frame=f.copy(dialogue=result.dialogue,nextProblem=result.nextProblem,learningStatus=result.learningStatus)),None())','case Feedback()=>Transition(base.copy(frame=result),None())']]},
@@ -24,14 +23,6 @@ const mutants=[
   {name:'note-observation-is-dropped',file:'shared/Coach.scala',edits:[['case ObservedNote(ticket,note) if ticket==m.serial=>Transition(m.copy(note=note),None())','case ObservedNote(ticket,note) if ticket==m.serial=>Transition(m,None())']]},
   {name:'note-observation-restores-the-frame',file:'shared/Coach.scala',edits:[['Transition(m.copy(note=note),None())','Transition(m.copy(note=note,frame=empty),None())']]},
   {name:'note-observation-ends-the-request',file:'shared/Coach.scala',edits:[['Transition(m.copy(note=note),None())','Transition(m.copy(note=note,pending=Idle()),None())']]},
-  {name:'note-link-prefers-the-day-page',file:'shared/Coach.scala',edits:[['if(book!="")book else n.url','if(n.url!="")n.url else book']]},
-  {name:'note-link-takes-another-fields-book',file:'shared/Coach.scala',edits:[['case MoreBooks(f,u,tail)=>if(f==field)u else bookFor(tail,field)','case MoreBooks(f,u,tail)=>u']]},
-  {name:'note-link-lost-without-a-book',file:'shared/Coach.scala',edits:[['if(book!="")book else n.url','book']]},
-  {name:'note-link-matches-the-empty-field',file:'shared/Coach.scala',edits:[['val book=if(field=="")"" else bookFor(n.books,field)','val book=bookFor(n.books,field)']]},
-  {name:'note-status-speaks-when-idle',file:'shared/Coach.scala',edits:[['status=="uploading" || status=="retrying" || status=="unconfigured" || status=="error")status else ""','status=="uploading" || status=="retrying" || status=="unconfigured" || status=="error")status else "idle"']]},
-  {name:'note-status-working-is-not-writing',file:'shared/Coach.scala',edits:[['if(status=="working")"writing" else','if(status=="working")"uploading" else']]},
-  {name:'note-status-moves-when-retrying',file:'shared/Coach.scala',edits:[['def noteBusy(status: String): Boolean = status=="working" || status=="uploading"','def noteBusy(status: String): Boolean = status=="working" || status=="uploading" || status=="retrying"']]},
-  {name:'note-error-text-shown-for-any-status',file:'shared/Coach.scala',edits:[['if(status=="retrying" || status=="error")error else ""','error']]},
   {name:'coach-stale-reply',file:'shared/Coach.scala',edits:[['case Completed(ticket,result,message) if accepts(m,ticket)=>','case Completed(ticket,result,message)=>']]},
   {name:'coach-parent-draft',file:'shared/Coach.scala',edits:[['frame=parent,parents=tail','frame=f,parents=tail']]},
   {name:'stale-ui',edits:[['if(!accepts(m,msg))idle(m)else msg match','msg match'],['if(epoch!=m.epoch || revision!=m.revision)idle(m)else act(m,action,at)','act(m,action,at)']]},
@@ -47,35 +38,20 @@ const mutants=[
   {name:'record-logs-twice',file:'shared/Server.scala',edits:[['else if(graded(run))Record(true,!logged,ShowOutcome())','else if(graded(run))Record(true,true,ShowOutcome())']]},
   {name:'record-writes-unavailable',file:'shared/Server.scala',edits:[['else Record(false,false,ShowUnavailable())','else Record(true,false,ShowUnavailable())']]},
   {name:'record-logs-unrecognised-review',file:'shared/Server.scala',edits:[['review==OwnVerdict() && !logged','review!=Foreign() && !logged']]},
-  {name:'tests-picks-on-ambiguous-key',file:'shared/Server.scala',edits:[['else if(keyPython)PythonTests() else NoTests())','else if(keyPython)PythonTests() else ScalaTests())']]},
-  {name:'tests-grades-proposal',file:'shared/Server.scala',edits:[['    if(proposal)NoTests()\n','    if(false)NoTests()\n']]},
   {name:'submit-writes-on-repeat',file:'shared/Server.scala',edits:[['Proceed(false,false,true)','Proceed(true,false,true)']]},
   {name:'submit-retry-logs-again',file:'shared/Server.scala',edits:[['if(f.sameBody)Proceed(false,!f.logged,false)','if(f.sameBody)Proceed(false,true,false)']]},
   {name:'submit-conflict-overwrites',file:'shared/Server.scala',edits:[['else Conflict())','else Proceed(true,false,false))']]},
-  {name:'route-fact-beats-subproblem',file:'shared/Server.scala',edits:[['if(hasSubproblem)Descend() else if(hasFact)FactReply() else Reject()','if(hasFact)FactReply() else if(hasSubproblem)Descend() else Reject()']]},
   {name:'goal-met-by-any-one-criterion',file:'shared/Server.scala',edits:[['case Item(m,t)=>m && allMet(t)','case Item(m,t)=>m || allMet(t)']]},
   {name:'goal-next-is-not-the-first-unmet',file:'shared/Server.scala',edits:[['if(m)1+firstUnmet(t) else BigInt(0)','if(m)BigInt(0) else 1+firstUnmet(t)']]},
   {name:'next-moves-without-an-executed-pass',file:'shared/Server.scala',edits:[['if(proposal || !passed)Stay()','if(proposal)Stay()']]},
   {name:'next-moves-a-proposal',file:'shared/Server.scala',edits:[['if(proposal || !passed)Stay()','if(!passed)Stay()']]},
   {name:'next-passed-child-does-not-return',file:'shared/Server.scala',edits:[['else if(child)Return()','else if(false)Return()']]},
   {name:'next-done-without-a-goal',file:'shared/Server.scala',edits:[['case NoGoal()=>Stay()','case NoGoal()=>Done()']]},
-  {name:'publish-without-a-request',file:'shared/Server.scala',edits:[['requested && screened && solutionPassed && stubFailed','screened && solutionPassed && stubFailed']]},
-  {name:'publish-unscreened-text',file:'shared/Server.scala',edits:[['requested && screened && solutionPassed && stubFailed','requested && solutionPassed && stubFailed']]},
-  {name:'publish-without-a-passing-solution',file:'shared/Server.scala',edits:[['requested && screened && solutionPassed && stubFailed','requested && screened && stubFailed']]},
-  {name:'publish-when-the-stub-passes',file:'shared/Server.scala',edits:[['requested && screened && solutionPassed && stubFailed','requested && screened && solutionPassed']]},
-  // Which model and effort a coach request may run with (Server.acceptsAgent), and how the screen carries the choice (Coach.Agent, AgentChoice).
-  {name:'agent-accepts-an-unknown-provider',file:'shared/Server.scala',edits:[['f.providerKnown && modelOk(f) && effortOk(f)','modelOk(f) && effortOk(f)']]},
-  {name:'agent-accepts-an-unlisted-model',file:'shared/Server.scala',edits:[['def modelOk(f: AgentFacts): Boolean = !f.modelGiven || f.modelListed','def modelOk(f: AgentFacts): Boolean = true']]},
-  {name:'agent-accepts-an-unsupported-effort',file:'shared/Server.scala',edits:[['(f.modelGiven && f.effortSupported)','f.modelGiven']]},
-  {name:'agent-accepts-an-effort-without-a-model',file:'shared/Server.scala',edits:[['(f.modelGiven && f.effortSupported)','f.effortSupported']]},
-  {name:'agent-refuses-the-cli-default',file:'shared/Server.scala',edits:[['f.providerKnown && modelOk(f) && effortOk(f)','f.providerKnown && f.modelGiven && modelOk(f) && effortOk(f)']]},
+  // How the screen carries the model and effort choice of a coach request (Coach.Agent).
   {name:'agent-changes-while-a-request-is-waiting',file:'shared/Coach.scala',edits:[['case Agent(name,model,effort) if ready(m) && (','case Agent(name,model,effort) if (']]},
   {name:'agent-accepts-an-unknown-provider-name',file:'shared/Coach.scala',edits:[['case Agent(name,model,effort) if ready(m) && (name=="codex" || name=="claude" || name=="qwen" || name=="agy")=>','case Agent(name,model,effort) if ready(m)=>']]},
   {name:'agent-drops-the-chosen-model',file:'shared/Coach.scala',edits:[['m.copy(provider=name,model=model,effort=effort)','m.copy(provider=name,model="",effort=effort)']]},
   {name:'feedback-forgets-the-chosen-model',file:'shared/Coach.scala',edits:[['Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"","")','Waiting(m.serial+1,Feedback(),next.frame,m.provider,"",m.effort,"","")']]},
-  {name:'model-change-keeps-an-unsupported-effort',file:'shared/Coach.scala',edits:[['if(supported)KeepEffort() else','if(supported || !recommendedModel)KeepEffort() else']]},
-  {name:'model-change-drops-a-supported-effort',file:'shared/Coach.scala',edits:[['if(supported)KeepEffort() else','if(supported && !recommendedModel)KeepEffort() else']]},
-  {name:'recommended-effort-for-any-model',file:'shared/Coach.scala',edits:[['else if(recommendedModel)RecommendedEffort()','else if(true)RecommendedEffort()']]},
   // The stage the server reports for the request in flight (Coach.Stage): a polled observation that may change only that request's stage.
   {name:'stage-ignores-the-ticket',file:'shared/Coach.scala',edits:[['case Stage(ticket,stage) if accepts(m,ticket) && knownStage(stage)=>','case Stage(ticket,stage) if knownStage(stage)=>']]},
   {name:'stage-changes-the-request-kind',file:'shared/Coach.scala',edits:[['Transition(m.copy(pending=w.copy(stage=stage)),None())','Transition(m.copy(pending=w.copy(stage=stage,kind=Chat())),None())']]},
@@ -102,7 +78,7 @@ const mutants=[
   {name:'note-promotes-an-unchecked-example',file:'shared/Server.scala',edits:[['g.checked>0 &&','g.checked>=0 &&']]},
   {name:'note-withholds-a-verified-example',file:'shared/Server.scala',edits:[['else if(verified(g))Canonical() else Pending()','else Pending()']]},
   {name:'note-loses-unverified-material',file:'shared/Server.scala',edits:[['verified(g))Canonical() else Pending()\n','verified(g))Canonical() else Nowhere()\n']]},
-  // What a coach wrote from a passed problem (Server.place for Taught, Server.lessonsDue) and what an event adds to the day's note (Server.entryFor, progressLine).
+  // What a coach wrote from a passed problem (Server.place for Taught).
   {name:'taught-keeps-a-required-name',file:'shared/Server.scala',edits:[['case t: Taught=>if(t.example.unsolvedAnswer)Nowhere() else','case t: Taught=>if(false)Nowhere() else']]},
   {name:'taught-keeps-an-unrecorded-error',file:'shared/Server.scala',edits:[['else if(!t.recorded)Nowhere() else','else if(false)Nowhere() else']]},
   {name:'taught-unverified-is-kept',file:'shared/Server.scala',edits:[['else if(verified(t.example))Canonical() else Pending()','else Canonical()']]},
@@ -111,42 +87,8 @@ const mutants=[
   {name:'taught-runs-an-unrecorded-item',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','mayRun(t.example)']]},
   {name:'taught-runs-unscreened-text',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','t.recorded && t.example.code && t.example.checked>0 && !t.example.unsolvedAnswer']]},
   {name:'taught-runs-a-required-name',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','t.recorded && t.example.code && t.example.screened && t.example.checked>0']]},
-  {name:'lessons-repeat-for-a-problem-that-has-them',file:'shared/Server.scala',edits:[['passed && root && !hasLessons','passed && root']]},
-  {name:'lessons-for-an-unpassed-problem',file:'shared/Server.scala',edits:[['passed && root && !hasLessons','root && !hasLessons']]},
-  {name:'lessons-for-a-child-or-proposal',file:'shared/Server.scala',edits:[['passed && root && !hasLessons','passed && !hasLessons']]},
-  {name:'entry-for-a-submission',file:'shared/Server.scala',edits:[['    case Recalled()=>CompactLine()\n','    case Recalled()=>CompactLine()\n    case Submitted()=>CompactLine()\n']]},
-  {name:'entry-for-a-verdict',file:'shared/Server.scala',edits:[['    case Recalled()=>CompactLine()\n','    case Recalled()=>CompactLine()\n    case Judged()=>CompactLine()\n']]},
-  {name:'entry-for-a-question',file:'shared/Server.scala',edits:[['    case Recalled()=>CompactLine()\n','    case Recalled()=>CompactLine()\n    case Asked()=>CompactLine()\n']]},
-  {name:'entry-for-a-saved-example',file:'shared/Server.scala',edits:[['    case Recalled()=>CompactLine()\n','    case Recalled()=>CompactLine()\n    case ExampleSaved()=>CompactLine()\n']]},
-  {name:'entry-loses-a-drill',file:'shared/Server.scala',edits:[['case Drilled()=>CompactLine()','case Drilled()=>NoEntry()']]},
-  {name:'entry-loses-a-recall',file:'shared/Server.scala',edits:[['case Recalled()=>CompactLine()','case Recalled()=>NoEntry()']]},
-  {name:'entry-session-end-adds-progress',file:'shared/Server.scala',edits:[['case DayClosed()=>ProgressLines()','case SessionEnded()=>ProgressLines()\n    case DayClosed()=>ProgressLines()']]},
-  {name:'entry-loses-the-day-close',file:'shared/Server.scala',edits:[['case DayClosed()=>ProgressLines()','case DayClosed()=>NoEntry()']]},
-  {name:'entry-loses-written-lessons',file:'shared/Server.scala',edits:[['case LessonsWritten()=>LessonsBlock()','case LessonsWritten()=>NoEntry()']]},
-  {name:'progress-closes-today',file:'shared/Server.scala',edits:[['day<today && worked','day<=today && worked']]},
-  {name:'progress-lists-a-problem-passed-that-day',file:'shared/Server.scala',edits:[['!(hasPass && passDay<=day)','!(hasPass && passDay<day)']]},
-  {name:'progress-hides-a-problem-passed-later',file:'shared/Server.scala',edits:[['!(hasPass && passDay<=day)','!hasPass']]},
-  {name:'progress-lists-an-untouched-problem',file:'shared/Server.scala',edits:[['day<today && worked &&','day<today &&']]},
-  {name:'progress-hides-an-unsolved-problem',file:'shared/Server.scala',edits:[['day<today && worked &&','day<today && worked && !worked &&']]},
-  // Whether a lessons job starts (Server.lessonsStart), what is uploaded (Server.uploadDue) and what the note line shows (Server.shown).
-  {name:'lessons-start-while-the-learner-is-served',file:'shared/Server.scala',edits:[['due && !busy && waitOver','due && waitOver']]},
-  {name:'lessons-start-when-not-due',file:'shared/Server.scala',edits:[['due && !busy && waitOver','!busy && waitOver']]},
-  {name:'lessons-never-start',file:'shared/Server.scala',edits:[['due && !busy && waitOver','due && !busy && waitOver && !due']]},
-  {name:'lessons-start-during-the-backoff',file:'shared/Server.scala',edits:[['due && !busy && waitOver','due && !busy']]},
-  {name:'upload-repeats-identical-content',file:'shared/Server.scala',edits:[['configured && content!=sent && settled','configured && settled']]},
-  {name:'upload-while-unconfigured',file:'shared/Server.scala',edits:[['configured && content!=sent && settled && waitOver','content!=sent && settled && waitOver']]},
-  {name:'upload-is-never-due',file:'shared/Server.scala',edits:[['configured && content!=sent && settled && waitOver','configured && content!=sent && settled && waitOver && !configured']]},
-  {name:'upload-before-the-content-settles',file:'shared/Server.scala',edits:[['content!=sent && settled && waitOver','content!=sent && waitOver']]},
-  {name:'upload-during-the-wait-after-a-failure',file:'shared/Server.scala',edits:[['content!=sent && settled && waitOver','content!=sent && settled']]},
-  {name:'status-hides-a-paused-error',file:'shared/Server.scala',edits:[['if(f.paused)Paused()\n    else if(f.writing)Working()','if(f.writing)Working()\n    else if(f.paused)Paused()']]},
-  {name:'status-never-shows-writing',file:'shared/Server.scala',edits:[['else if(f.writing)Working()','else if(f.writing && f.uploading)Working()']]},
-  {name:'status-never-shows-an-upload',file:'shared/Server.scala',edits:[['else if(f.uploading)Uploading()','else if(f.uploading && f.failed)Uploading()']]},
-  {name:'status-never-shows-a-failure',file:'shared/Server.scala',edits:[['else if(f.failed)Retrying()','else if(f.failed && f.unconfigured)Retrying()']]},
-  {name:'status-never-shows-unconfigured',file:'shared/Server.scala',edits:[['else if(f.unconfigured)Unconfigured()','else if(f.unconfigured && f.paused)Unconfigured()']]},
-  {name:'status-of-nothing-unfinished-is-working',file:'shared/Server.scala',edits:[['else if(f.unconfigured)Unconfigured()\n    else Idle()','else if(f.unconfigured)Unconfigured()\n    else Working()']]},
-  {name:'status-idle-with-an-unfinished-item',file:'shared/Server.scala',edits:[['else if(f.unconfigured)Unconfigured()\n    else Idle()','else Idle()']]},
-  // Merging the items of a field book that state the same rule: which groups the coach proposed are accepted (Server.groupOk, accepted), which items are left out
-  // (Server.leftOut, keeps), when the merge runs (Server.mergeDue) and whether the coach is asked at all (Server.worthAsking).
+  // Merging the items of a field book that state the same rule: which groups the coach proposed are accepted (Server.groupOk, accepted) and which items
+  // are left out (Server.leftOut, keeps).
   {name:'merge-accepts-a-keeper-outside-the-book',file:'shared/Server.scala',edits:[['keep>=1 && keep<=count && within','keep>=1 && within']]},
   {name:'merge-accepts-a-drop-outside-the-book',file:'shared/Server.scala',edits:[['keep<=count && within(drops,count) && !has(drops,keep)','keep<=count && !has(drops,keep)']]},
   {name:'merge-accepts-a-keeper-among-its-drops',file:'shared/Server.scala',edits:[['within(drops,count) && !has(drops,keep) && !repeats(drops)','within(drops,count) && !repeats(drops)']]},
@@ -164,15 +106,6 @@ const mutants=[
   {name:'merge-never-leaves-out',file:'shared/Server.scala',edits:[['def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped','def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped && !s.drop']]},
   {name:'merge-section-gains-an-item',file:'shared/Server.scala',edits:[['def keeps(s: Shelf): Flags = s match {\n    case NoStands()=>NoFlags()','def keeps(s: Shelf): Flags = s match {\n    case NoStands()=>Flag(true,NoFlags())']]},
   {name:'merge-changes-a-section-without-groups',file:'shared/Server.scala',edits:[['Flag(!leftOut(h),keeps(t))','Flag(!leftOut(h) && t!=NoStands(),keeps(t))']]},
-  {name:'merge-due-before-the-goal-is-met',file:'shared/Server.scala',edits:[['met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver','met!=End() && allMet(lessons) && !hasMerge && !busy && waitOver']]},
-  {name:'merge-due-without-a-goal',file:'shared/Server.scala',edits:[['met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver','allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver']]},
-  {name:'merge-due-before-every-lessons-file-exists',file:'shared/Server.scala',edits:[['met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver','met!=End() && allMet(met) && !hasMerge && !busy && waitOver']]},
-  {name:'merge-due-twice',file:'shared/Server.scala',edits:[['met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver','met!=End() && allMet(met) && allMet(lessons) && !busy && waitOver']]},
-  {name:'merge-starts-while-the-learner-is-served',file:'shared/Server.scala',edits:[['met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver','met!=End() && allMet(met) && allMet(lessons) && !hasMerge && waitOver']]},
-  {name:'merge-starts-during-the-backoff',file:'shared/Server.scala',edits:[['met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver','met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy']]},
-  {name:'merge-is-never-due',file:'shared/Server.scala',edits:[['met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver','met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver && !waitOver']]},
-  {name:'merge-asks-a-book-of-single-items',file:'shared/Server.scala',edits:[['def askable(count: BigInt): Boolean = count>=2','def askable(count: BigInt): Boolean = count>=1']]},
-  {name:'merge-never-asks-a-section-of-two',file:'shared/Server.scala',edits:[['def askable(count: BigInt): Boolean = count>=2','def askable(count: BigInt): Boolean = count>=3']]}
 ];
 // A mutant was rejected because some condition failed. That condition belongs to a definition that reads the mutated one, and it is
 // built only from the definitions that one reads in turn. So a recorded rejection stays valid until one of those definitions, the
@@ -193,7 +126,8 @@ for(const [target,members] of Object.entries(groups))for(const p of members)for(
  if(!members.includes(home)&&new RegExp(`\\b${name}\\b`).test(code(p)))throw Error(`${p} uses ${name} from ${home}: add it to the '${target}' group in mutations.mjs`);
 // The members of the objects in a file: every definition that starts at the two-space level, with the lines up to the next one.
 // References are found by name, so they are over-counted (a field or parameter of the same name counts, same-named members count
-// together), never missed. Only lines that are wholly comment are left out of the search; the text that is hashed keeps them.
+// together), never missed. Lines that are wholly comment or blank are left out of both the search and the hashed text: they change no
+// condition, and a section heading belongs to no member.
 const HEAD=/^  (?:(?:private|final|inline)\s+)*(?:sealed\s+abstract\s+class|abstract\s+class|case\s+class|case\s+object|class|def|val)\s+(\w+)/;
 const members=(p,text)=>{
  const found=[];let current=null,loose='';
@@ -206,17 +140,19 @@ const members=(p,text)=>{
  }
  return {found,loose};
 };
-const names=text=>{
- const found=new Set();let block=false;
+const bare=text=>{
+ const kept=[];let block=false;
  for(const line of text.split('\n')){
-  // A line inside a block comment, or one that only opens a comment, names nothing; anything after a closing mark is read as code.
+  // A line inside a block comment, or one that only opens a comment, is no code; anything after a closing mark is.
   const start=block||/^\s*\/\*/.test(line),end=line.lastIndexOf('*/');
   if(start){block=end<0;if(block)continue;}
   else if(/^\s*\/\//.test(line))continue;
-  for(const m of (start?line.slice(end+2):line).matchAll(/[A-Za-z_]\w*/g))found.add(m[0]);
+  const code=start?line.slice(end+2):line;
+  if(code.trim())kept.push(code);
  }
- return found;
+ return kept.join('\n');
 };
+const names=text=>new Set([...bare(text).matchAll(/[A-Za-z_]\w*/g)].map(m=>m[0]));
 const analysis=new Map();
 const analyse=target=>{
  if(analysis.has(target))return analysis.get(target);
@@ -229,7 +165,7 @@ const analyse=target=>{
 };
 // What a mutant's rejection rests on: the members that read a mutated member, and everything those read.
 const footing=(target,changed)=>{
- const {byName,uses,loose}=analyse(target),text=list=>(list??[]).map(d=>d.file+'\0'+d.text).join('\0');
+ const {byName,uses,loose}=analyse(target),text=list=>(list??[]).map(d=>d.file+'\0'+bare(d.text)).join('\0');
  const after=new Map();for(const d of members(target,changed).found)after.set(d.name,[...(after.get(d.name)??[]),d]);
  const own=list=>(list??[]).filter(d=>d.file===target);
  const mutated=[...new Set([...byName.keys(),...after.keys()])].filter(n=>text(own(byName.get(n)))!==text(after.get(n)));
@@ -238,7 +174,7 @@ const footing=(target,changed)=>{
  for(let grew=true;grew;){grew=false;for(const [name,read] of uses)if(!readers.has(name)&&[...read].some(n=>readers.has(n))){readers.add(name);grew=true;}}
  const reach=new Set(readers);
  for(const pending=[...readers];pending.length;){for(const n of uses.get(pending.pop())??[])if(!reach.has(n)){reach.add(n);pending.push(n);}}
- return [[...reach].sort().map(n=>[n,text(byName.get(n))]),loose];
+ return [[...reach].sort().map(n=>[n,text(byName.get(n))]),bare(loose)];
 };
 const argv=process.argv.slice(2),all=argv.includes('--all'),list=argv.includes('--list'),at=argv.indexOf('--jobs');
 const jobs=at<0?Math.max(1,Math.min(8,Math.floor(availableParallelism()/2))):Number(argv[at+1]);

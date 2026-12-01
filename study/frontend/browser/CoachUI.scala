@@ -5,6 +5,7 @@ import scala.scalajs.js
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Success,Failure}
 import Coach.*
+import CoachRules.*
 
 /** Unverified DOM/JSON/HTTP boundary over the verified Coach state machine. */
 object CoachUI {
@@ -260,7 +261,7 @@ object CoachUI {
   }
   def sendQuestion(): Unit={
     val normalized=model.frame.question.trim.toLowerCase.replaceAll("[.!?。！？]+$","")
-    dispatch(Start(Work.questionKind(normalized),""))
+    dispatch(Start(questionKind(normalized),""))
   }
   def execute(effect: Effect): Unit=effect match {
     case Request(w)=>request(w)
@@ -361,7 +362,7 @@ object CoachUI {
       models.value=model.model;models.disabled = !ready(model)
       models.onchange=(_:dom.Event)=>{
         val supported=model.effort==""||listed(model.provider,models.value).exists(_.efforts.contains(model.effort))
-        val effort=AgentChoice.afterModelChange(supported,models.value==recModel) match {case AgentChoice.KeepEffort()=>model.effort;case AgentChoice.RecommendedEffort()=>recEffort;case _=>""}
+        val effort=effortAfterModelChange(model.effort,supported,models.value==recModel,recEffort)
         dispatch(Agent(model.provider,models.value,effort))
       }
       append(agent,models)

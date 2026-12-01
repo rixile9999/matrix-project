@@ -13,21 +13,6 @@ object Coach {
   /** What the server reports about the notes it writes and uploads by itself. */
   case class Note(status: String, error: String, url: String, books: Books)
   val emptyNote=Note("idle","","",NoBooks())
-  def bookFor(b: Books, field: String): String = b match {
-    case MoreBooks(f,u,tail)=>if(f==field)u else bookFor(tail,field)
-    case NoBooks()=>""
-  }
-  /** Where the Notes link goes: the book of the open problem's field, else today's page; "" hides the link. */
-  def noteLink(n: Note, field: String): String = {
-    val book=if(field=="")"" else bookFor(n.books,field)
-    if(book!="")book else n.url
-  }
-  /** Which word the status line shows: "" for idle and for anything the server never sends. */
-  def noteWord(status: String): String =
-    if(status=="working")"writing" else if(status=="uploading" || status=="retrying" || status=="unconfigured" || status=="error")status else ""
-  def noteBusy(status: String): Boolean = status=="working" || status=="uploading"
-  /** The server's error text goes to the tooltip, only for the two states that carry one. */
-  def noteHint(status: String, error: String): String = if(status=="retrying" || status=="error")error else ""
   sealed abstract class Stack
   case class Root() extends Stack
   case class Parent(frame: Frame, tail: Stack) extends Stack
@@ -170,17 +155,6 @@ object Coach {
   }))
 }
 
-/** Which reasoning effort follows a change of model. The catalogue is the server's; the screen reads facts from it and applies this. */
-object AgentChoice {
-  sealed abstract class Effort
-  case class KeepEffort() extends Effort
-  case class RecommendedEffort() extends Effort
-  case class DefaultEffort() extends Effort
-  /** `supported`: the new model supports the current effort (or none is set). `recommendedModel`: the new model is the recommended one. */
-  def afterModelChange(supported: Boolean, recommendedModel: Boolean): Effort =
-    if(supported)KeepEffort() else if(recommendedModel)RecommendedEffort() else DefaultEffort()
-}
-
 /** Time accounting policy; clock readings and persistence remain boundary operations. */
 object Work {
   sealed abstract class Mode
@@ -205,6 +179,4 @@ object Work {
     (c.mode==Working() || r.work==c.work))
   def switch(c: Clock, mode: Mode, now: BigInt): Clock={require(valid(c)&&now>=0);advance(c,now).copy(mode=mode)}.ensuring(valid(_))
   def remaining(c: Clock, limit: BigInt): BigInt={require(valid(c)&&limit>=0);if(limit>c.work)limit-c.work else BigInt(0)}.ensuring(r=>r>=0 && r<=limit && (if(c.work>=limit)r==0 else r+c.work==limit))
-  def stuck(text: String): Boolean=text=="모르겠다" || text=="모르겠어" || text=="모르겠어요" || text=="잘 모르겠어" || text=="잘 모르겠어요" || text=="i don't know" || text=="i'm stuck" || text=="i am stuck"
-  def questionKind(text: String): Coach.Kind=if(stuck(text))Coach.Child()else Coach.Chat()
 }

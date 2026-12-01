@@ -64,18 +64,6 @@ object Server {
     else if(graded(run))Record(true,!logged,ShowOutcome())
     else Record(false,false,ShowUnavailable())
 
-  // ---- which tests file grades a problem ----
-  sealed abstract class Tests
-  case class NoTests() extends Tests
-  case class ScalaTests() extends Tests
-  case class PythonTests() extends Tests
-  def chooseTests(scalaFile: Boolean, pythonFile: Boolean, keyScala: Boolean, keyPython: Boolean, proposal: Boolean): Tests =
-    if(proposal)NoTests()
-    else if(scalaFile && pythonFile)(if(keyScala)ScalaTests() else if(keyPython)PythonTests() else NoTests())
-    else if(scalaFile)ScalaTests()
-    else if(pythonFile)PythonTests()
-    else NoTests()
-
   // ---- submit ----
   /** `sameId`: an answer file already carries this request id (`sameBody`: its body is the draft). `latestSame`: the latest answer is a
     * web answer with the draft's exact body; `unchanged`: the problem is as it was then (or that answer recorded none). `logged`: an
@@ -101,14 +89,6 @@ object Server {
     case Proceed(_,_,r)=>r
     case _=>false
   }
-
-  // ---- "I don't know" reply to a subproblem request ----
-  sealed abstract class Route
-  case class Descend() extends Route
-  case class FactReply() extends Route
-  case class Reject() extends Route
-  def route(hasSubproblem: Boolean, hasFact: Boolean): Route =
-    if(hasSubproblem)Descend() else if(hasFact)FactReply() else Reject()
 
   // ---- learning goal: criteria bound to tested problems ----
   /** One entry per criterion, in the order they should be attempted: `met` is whether an executed passing run is on record for its problem. */
@@ -166,20 +146,6 @@ object Server {
       case NoGoal()=>Stay()
     }
 
-  // ---- a smaller problem is published only if it can be graded ----
-  /** `requested`: the learner asked and the problem can have a graded child. `screened`: every field passed the text check.
-    * `solutionPassed`: the reference solution passed every generated case. `stubFailed`: a body-less stub failed them. */
-  def publishChild(requested: Boolean, screened: Boolean, solutionPassed: Boolean, stubFailed: Boolean): Boolean =
-    requested && screened && solutionPassed && stubFailed
-
-  // ---- which model and effort a coach request may run with ----
-  /** Facts about one request, read against the server's own catalogue. `modelListed`: the provider lists that model; `effortSupported`:
-    * that listed model supports the effort. Both are false when the model or effort is not given. */
-  case class AgentFacts(providerKnown: Boolean, modelGiven: Boolean, modelListed: Boolean, effortGiven: Boolean, effortSupported: Boolean)
-  def modelOk(f: AgentFacts): Boolean = !f.modelGiven || f.modelListed
-  def effortOk(f: AgentFacts): Boolean = !f.effortGiven || (f.modelGiven && f.effortSupported)
-  def acceptsAgent(f: AgentFacts): Boolean = f.providerKnown && modelOk(f) && effortOk(f)
-
   // ---- where an item of the day's notes goes ----
   /** What an item is. `Executed`: a record of an executed result (the output of an executed grading). `Logged`: a fact the log records.
     * `Generated`: material a coach wrote. `unsolvedAnswer`: the problem is still unsolved and the item contains text of its answer.
@@ -210,68 +176,6 @@ object Server {
     case g: Generated=>if(g.unsolvedAnswer)Nowhere() else if(verified(g))Canonical() else Pending()
     case t: Taught=>if(t.example.unsolvedAnswer)Nowhere() else if(!t.recorded)Nowhere() else if(verified(t.example))Canonical() else Pending()
   }
-
-  // ---- the lessons of a passed problem ----
-  /** `passed`: an executed passing run of this problem is on record. `root`: not a child, not a proposal. `hasLessons`: its lessons file
-    * exists or a job on it is already waiting. */
-  def lessonsDue(passed: Boolean, root: Boolean, hasLessons: Boolean): Boolean = passed && root && !hasLessons
-
-  /** The lessons job starts only when it is due, nothing learner-facing is in flight and its wait after a failure is over. */
-  def lessonsStart(due: Boolean, busy: Boolean, waitOver: Boolean): Boolean = due && !busy && waitOver
-
-  // ---- what an event adds to the day's note ----
-  /** `SessionEnded` is an old record that is no longer written; it adds nothing. `DayClosed` is the first poll after a day is over. */
-  sealed abstract class Event
-  case class Submitted() extends Event
-  case class Judged() extends Event
-  case class Asked() extends Event
-  case class ExampleSaved() extends Event
-  case class Drilled() extends Event
-  case class Recalled() extends Event
-  case class SessionEnded() extends Event
-  case class DayClosed() extends Event
-  case class LessonsWritten() extends Event
-  sealed abstract class Entry
-  case class NoEntry() extends Entry
-  case class CompactLine() extends Entry
-  case class ProgressLines() extends Entry
-  case class LessonsBlock() extends Entry
-  def entryFor(e: Event): Entry = e match {
-    case Drilled()=>CompactLine()
-    case Recalled()=>CompactLine()
-    case DayClosed()=>ProgressLines()
-    case LessonsWritten()=>LessonsBlock()
-    case _=>NoEntry()
-  }
-  /** Days are whole numbers. On day `day` a problem worked on that day is listed as still in progress while no executed pass is on record
-    * for it on or before that day; `passDay` is the day of its first pass (read only when `hasPass`). Today is never closed. */
-  def progressLine(today: BigInt, day: BigInt, worked: Boolean, hasPass: Boolean, passDay: BigInt): Boolean =
-    day<today && worked && !(hasPass && passDay<=day)
-
-  // ---- uploading a local file to Notion ----
-  /** `content` and `sent` identify the local content and the content last uploaded. Due once Notion is configured, the content differs,
-    * it has stayed unchanged for the settle time and the wait after a failure is over. */
-  def uploadDue(configured: Boolean, content: String, sent: String, settled: Boolean, waitOver: Boolean): Boolean =
-    configured && content!=sent && settled && waitOver
-
-  // ---- what the note line shows ----
-  /** `paused`: processing stopped on an error. `writing`: lessons or a note are being written or wait to be. `uploading`: an upload is
-    * in flight or queued. `failed`: an item failed and waits. `unconfigured`: an item waits for Notion and Notion is not configured. */
-  case class StatusFacts(paused: Boolean, writing: Boolean, uploading: Boolean, failed: Boolean, unconfigured: Boolean)
-  sealed abstract class Shown
-  case class Idle() extends Shown
-  case class Working() extends Shown
-  case class Uploading() extends Shown
-  case class Retrying() extends Shown
-  case class Unconfigured() extends Shown
-  case class Paused() extends Shown
-  def shown(f: StatusFacts): Shown =
-    if(f.paused)Paused()
-    else if(f.writing)Working()
-    else if(f.uploading)Uploading()
-    else if(f.failed)Retrying()
-    else if(f.unconfigured)Unconfigured()
-    else Idle()
 
   // ---- merging the items of a field book that state the same rule ----
   /** What the coach may do is choose among existing items: it names them by number (1-based, in book order, per section) and the
@@ -350,14 +254,4 @@ object Server {
     case NoStands()=>true
     case Stands(h,t)=> !h.drop && noDrops(t)
   }
-
-  // ---- when the merge of a field's book is due, and whether it needs the coach ----
-  /** `met`: per criterion of the field's goal, an executed pass of its problem is on record. `lessons`: per criterion, its lessons file
-    * exists. `hasMerge`: the merge file exists. Due once the goal is complete, every lessons file is there, nothing is merged yet, nothing
-    * learner-facing is in flight and the wait after a failure is over. */
-  def mergeDue(met: Criteria, lessons: Criteria, hasMerge: Boolean, busy: Boolean, waitOver: Boolean): Boolean =
-    met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver
-  /** A section needs a second item before two of its items can say the same. */
-  def askable(count: BigInt): Boolean = count>=2
-  def worthAsking(lessons: BigInt, errors: BigInt, terms: BigInt): Boolean = askable(lessons) || askable(errors) || askable(terms)
 }
