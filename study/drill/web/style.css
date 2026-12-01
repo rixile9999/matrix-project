@@ -129,7 +129,6 @@ button:disabled { opacity: .35; cursor: default; }
 .coach-workspace textarea{resize:both;font-size:16px;overflow-y:auto;white-space:pre-wrap;min-height:220px}
 .coach-workspace .coach-resizable{resize:both;overflow:auto;width:100%;max-width:100%;min-width:min(160px,100%)}
 .coach-resizable.markdown-body{min-height:80px;padding:8px;border:1px solid var(--faint);border-radius:8px}
-#note-preview:empty,#note-pending:empty{display:none}
 .coach-workspace #coach-question{min-height:110px;font-family:var(--sans)}
 .coach-workspace pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-height:350px;overflow:auto}
 .coach-problem-text{margin:16px 0}.coach-problem-text summary{cursor:pointer;margin-bottom:12px}
@@ -154,9 +153,11 @@ button:disabled { opacity: .35; cursor: default; }
 .markdown-body a{color:var(--warm)}.markdown-body blockquote{border-left:3px solid var(--warm);padding-left:16px;margin:16px 0;color:var(--dim)}
 .markdown-body table{display:block;overflow:auto;border-collapse:collapse;max-width:100%}.markdown-body th,.markdown-body td{border:1px solid var(--faint);padding:8px 12px}
 .markdown-body .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0}
-.coach-notes{margin-top:24px;padding:24px;border:1px solid var(--faint);border-radius:16px;background:#111217}
-.coach-notes textarea{margin-top:12px;min-height:260px}.note-preview-panel{margin:16px 0}.note-review{display:flex;gap:10px;align-items:center;font-size:14px;margin:16px 0}
-.coach-notes a{color:var(--warm)}.coach-notes small{display:block;margin-top:12px}
+/* Notes line: one link, one word of status; the dots are the wait indicator's. */
+.coach-notes-line{display:flex;align-items:center;gap:16px;margin-top:24px;font:500 13px var(--mono);letter-spacing:.1em;color:var(--warm)}
+.coach-notes-line a{color:var(--dim);text-decoration:none;text-transform:uppercase}.coach-notes-line a:hover{color:var(--warm)}
+.coach-notes-status{display:inline-flex;align-items:baseline;gap:10px;text-transform:uppercase}
+:lang(ko) .coach-notes-line,:lang(ko) .coach-notes-line a,:lang(ko) .coach-notes-status{font-family:inherit;letter-spacing:.02em}
 /* Wait indicator: the server's real stage as a word, three dots breathing in turn. */
 .coach-wait{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0}
 .coach-wait button{font-size:13px;color:var(--dim);padding:4px 10px;border:1px solid var(--faint)}

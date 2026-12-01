@@ -6,8 +6,28 @@ object Coach {
                    dialogue: String, question: String, selection: String, proposal: Boolean, submission: String,
                    nextProblem: String, learningStatus: String, verdict: String, grade: String)
   val empty = Frame("","","","","","","","",false,"","","","","")
-  case class Note(path: String, markdown: String, saved: String, version: String, url: String, status: String, error: String, pending: String)
-  val emptyNote=Note("","","","","","idle","","")
+  /** The Notion book page of each field whose book has been synced. The browser boundary keeps only https URLs and non-empty field names (string content is not proved), so "" means none. */
+  sealed abstract class Books
+  case class NoBooks() extends Books
+  case class MoreBooks(field: String, url: String, tail: Books) extends Books
+  /** What the server reports about the notes it writes and uploads by itself. */
+  case class Note(status: String, error: String, url: String, books: Books)
+  val emptyNote=Note("idle","","",NoBooks())
+  def bookFor(b: Books, field: String): String = b match {
+    case MoreBooks(f,u,tail)=>if(f==field)u else bookFor(tail,field)
+    case NoBooks()=>""
+  }
+  /** Where the Notes link goes: the book of the open problem's field, else today's page; "" hides the link. */
+  def noteLink(n: Note, field: String): String = {
+    val book=if(field=="")"" else bookFor(n.books,field)
+    if(book!="")book else n.url
+  }
+  /** Which word the status line shows: "" for idle and for anything the server never sends. */
+  def noteWord(status: String): String =
+    if(status=="working")"writing" else if(status=="uploading" || status=="retrying" || status=="unconfigured" || status=="error")status else ""
+  def noteBusy(status: String): Boolean = status=="working" || status=="uploading"
+  /** The server's error text goes to the tooltip, only for the two states that carry one. */
+  def noteHint(status: String, error: String): String = if(status=="retrying" || status=="error")error else ""
   sealed abstract class Stack
   case class Root() extends Stack
   case class Parent(frame: Frame, tail: Stack) extends Stack
@@ -19,14 +39,9 @@ object Coach {
   case class Submit() extends Kind
   case class Feedback() extends Kind
   case class Load() extends Kind
-  case class ReadNote() extends Kind
-  case class FinishStudy() extends Kind
-  case class SaveNote() extends Kind
-  case class RetryNotes() extends Kind
-  def noteKind(k: Kind): Boolean=k==ReadNote() || k==FinishStudy() || k==SaveNote() || k==RetryNotes()
   sealed abstract class Pending
   case class Idle() extends Pending
-  case class Waiting(ticket: BigInt, kind: Kind, frame: Frame, provider: String, model: String, effort: String, target: String, note: Note, stage: String) extends Pending
+  case class Waiting(ticket: BigInt, kind: Kind, frame: Frame, provider: String, model: String, effort: String, target: String, stage: String) extends Pending
   /** What the server reports it is doing for the one request in flight; "" until it has said. */
   def knownStage(s: String): Boolean = s=="saving" || s=="grading" || s=="coach" || s=="checking"
   def stageValid(s: String): Boolean = s=="" || knownStage(s)
@@ -37,7 +52,6 @@ object Coach {
     case Submit() | Save()=>"saving"
     case Feedback() | Chat() | Child() | Example()=>"coach"
     case Load()=>"opening"
-    case _=>"notes"
   }
   def shownStage(w: Waiting): String = if(w.stage!="")w.stage else firstStage(w.kind)
   case class Model(frame: Frame, parents: Stack, provider: String, model: String, effort: String, serial: BigInt, pending: Pending, notice: String, note: Note)
@@ -51,13 +65,10 @@ object Coach {
     case Root()=>false
     case Parent(f,tail)=>f.draft!=f.saved || f.question!="" || stackUnsaved(tail)
   }
-  def unsaved(m: Model): Boolean = dirty(m) || m.frame.question!="" || stackUnsaved(m.parents) || m.note.markdown!=m.note.saved
+  def unsaved(m: Model): Boolean = dirty(m) || m.frame.question!="" || stackUnsaved(m.parents)
   def loading(m: Model): Boolean = m.pending match {case w:Waiting=>w.kind==Load();case _=>false}
   def ready(m: Model): Boolean = m.pending==Idle()
   def enabled(m: Model, k: Kind): Boolean = ready(m) && (k match {
-    case ReadNote()=>m.note.markdown==m.note.saved
-    case FinishStudy() | RetryNotes()=>m.note.markdown==m.note.saved
-    case SaveNote()=>m.note.path!="" && m.note.markdown!="" && m.note.saved!="" && m.note.markdown!=m.note.saved
     case Load()=> !dirty(m) && m.frame.question==""
     case Chat()=>m.frame.path!="" && m.frame.question!=""
     case Submit()=>m.frame.path!="" && m.frame.draft!=""
@@ -83,11 +94,8 @@ object Coach {
   case class Cancel() extends Msg
   case class Back() extends Msg
   case class Reload() extends Msg
-  case class EditNote(text: String) extends Msg
   case class ObservedNote(ticket: BigInt, note: Note) extends Msg
   case class Stage(ticket: BigInt, stage: String) extends Msg
-  case class DiscardNote() extends Msg
-  case class NoteCompleted(ticket: BigInt, note: Note, message: String) extends Msg
   def nextMsg(m: Model): Msg = if(returnsToParent(m))Back() else Start(Load(),m.frame.nextProblem)
   sealed abstract class Effect
   case class None() extends Effect
@@ -99,24 +107,16 @@ object Coach {
     case _=>false
   }
   def effectValid(t: Transition): Boolean = t.effect match {
-    case Request(w)=>t.model.pending==w && w.ticket==t.model.serial && w.frame==t.model.frame && w.provider==t.model.provider && w.model==t.model.model && w.effort==t.model.effort && w.note==t.model.note
+    case Request(w)=>t.model.pending==w && w.ticket==t.model.serial && w.frame==t.model.frame && w.provider==t.model.provider && w.model==t.model.model && w.effort==t.model.effort
     case _=>true
   }
   def update(m: Model, msg: Msg): Transition = {
     require(valid(m))
     val f=m.frame
     msg match {
-      case EditNote(text) if ready(m)=>Transition(m.copy(note=m.note.copy(markdown=text)),None())
-      case ObservedNote(ticket,note) if ticket==m.serial && ready(m)=>
-        val next=if(m.note.markdown==m.note.saved)note else m.note.copy(status=note.status,error=note.error,pending=note.pending)
-        Transition(m.copy(note=next),None())
+      case ObservedNote(ticket,note) if ticket==m.serial=>Transition(m.copy(note=note),None())
       case Stage(ticket,stage) if accepts(m,ticket) && knownStage(stage)=>m.pending match {
         case w:Waiting if stageKind(w.kind)=>Transition(m.copy(pending=w.copy(stage=stage)),None())
-        case _=>Transition(m,None())
-      }
-      case DiscardNote() if ready(m)=>Transition(m.copy(note=m.note.copy(markdown=m.note.saved)),None())
-      case NoteCompleted(ticket,note,message) if accepts(m,ticket)=>m.pending match {
-        case w:Waiting if noteKind(w.kind)=>Transition(m.copy(pending=Idle(),note=note,notice=message),None())
         case _=>Transition(m,None())
       }
       case Edit(text) if !loading(m)=>Transition(m.copy(frame=f.copy(draft=text)),None())
@@ -124,13 +124,13 @@ object Coach {
       case Attach(text)=>Transition(m.copy(frame=f.copy(selection=text)),None())
       case Agent(name,model,effort) if ready(m) && (name=="codex" || name=="claude" || name=="qwen" || name=="agy")=>Transition(m.copy(provider=name,model=model,effort=effort),None())
       case Reload() if ready(m) && f.path!=""=>
-        val w=Waiting(m.serial+1,Load(),f,m.provider,m.model,m.effort,f.path,m.note,"")
+        val w=Waiting(m.serial+1,Load(),f,m.provider,m.model,m.effort,f.path,"")
         Transition(m.copy(serial=m.serial+1,pending=w,notice=""),Request(w))
       case Start(k,target) if enabled(m,k) && !(k==Load() && target!=f.path && stackUnsaved(m.parents))=>
-        val w=Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,m.note,"")
+        val w=Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,"")
         Transition(m.copy(serial=m.serial+1,pending=w,notice=""),Request(w))
       case Completed(ticket,result,message) if accepts(m,ticket)=>m.pending match {
-        case w: Waiting if !noteKind(w.kind)=>
+        case w: Waiting=>
           val base=m.copy(pending=Idle(),notice=message)
           w.kind match {
             case Load()=>Transition(base.copy(frame=result,parents=if(w.target==f.path)m.parents else Root()),None())
@@ -139,7 +139,7 @@ object Coach {
             case Submit()=>
               val next=base.copy(frame=f.copy(saved=w.frame.draft,submission=result.submission,verdict=result.verdict,grade=result.grade,nextProblem=result.nextProblem,learningStatus=result.learningStatus))
               if(result.submission=="")Transition(next,None())else {
-                val feedback=Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"",m.note,"")
+                val feedback=Waiting(m.serial+1,Feedback(),next.frame,m.provider,m.model,m.effort,"","")
                 Transition(next.copy(serial=feedback.ticket,pending=feedback),Request(feedback))
               }
             case Feedback()=>Transition(base.copy(frame=f.copy(dialogue=result.dialogue,nextProblem=result.nextProblem,learningStatus=result.learningStatus)),None())
@@ -158,7 +158,6 @@ object Coach {
       case _=>Transition(m,None())
     }
   }.ensuring(t=>valid(t.model) && effectValid(t) && (msg match {
-    case NoteCompleted(ticket,_,_) if !accepts(m,ticket)=>t==Transition(m,None())
     case Completed(ticket,_,_) if !accepts(m,ticket)=>t==Transition(m,None())
     case Failed(ticket,_) if !accepts(m,ticket)=>t==Transition(m,None())
     case Start(_,_) if !ready(m)=>t==Transition(m,None())

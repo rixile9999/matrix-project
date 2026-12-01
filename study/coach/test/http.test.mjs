@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync,mkdirSync,writeFileSync,readFileSync,readdirSync,rmSync,symlinkSync,existsSync,realpathSync } from 'node:fs';
+import { mkdtempSync,mkdirSync,writeFileSync,appendFileSync,readFileSync,readdirSync,rmSync,symlinkSync,existsSync,realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -101,18 +101,18 @@ test('concurrent requests are refused; disconnected CLI work is cancelled withou
  assert.equal(readdirSync(join(f.dir,'scala')).length,1);
 });
 
-test('session end is idempotent and starts automatic notes without a selected problem or manual generation',async t=>{
- const f=await fixture(t,async()=>({message:'hint',markdown:'unverified material'}));
- const b={...f.frame,provider:'codex',action:'chat',message:'Why?'};
- await f.post('ask',b);
- assert.equal((await f.post('session-ended',{})).status,200);
- assert.equal((await f.post('session-ended',{})).status,200);
- await f.handler.poll();
- const events=readFileSync(join(f.dir,'log.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
- assert.equal(events.filter(e=>e.event==='session-ended').length,1);
- const status=await(await fetch(f.url+'/api/coach/notes-status')).json();assert.ok(status.note.saved.includes('- 진행 중 · '));assert.ok(!status.note.saved.includes('Why?'));assert.ok(!status.note.saved.includes('unverified material'));
- assert.equal((await f.post('notes-generate',{})).status,404);
- assert.equal((await f.post('session-ended',{}, {'x-study-coach':'bad'})).status,403);
+test('the removed note endpoints answer 404, the note status has one shape, and lessons wait while a coach request is in flight',async t=>{
+ let release,entered;const held=new Promise(r=>release=r),inside=new Promise(r=>entered=r),actions=[];
+ const f=await fixture(t,async request=>{actions.push(request.action);if(request.action==='chat'){entered();await held;}return {message:'ok'};});
+ for(const name of ['session-ended','notes-read','notes-save','notes-retry','notes-generate'])assert.equal((await f.post(name,{})).status,404,name);
+ assert.equal((await f.post('session-ended',{},{'x-study-coach':'bad'})).status,404);
+ assert.deepEqual(await(await fetch(f.url+'/api/coach/notes-status')).json(),{note:{status:'idle',error:'',url:''},books:{}});
+ const pending=f.post('ask',{...f.frame,provider:'codex',action:'chat',message:'Why?',draft:''});await inside;
+ appendFileSync(join(f.dir,'log.jsonl'),JSON.stringify({at:new Date().toISOString(),field:'scala',id:'p001',parent:null,depth:0,event:'reviewed',verdict:'pass',cause:'none',gap:null,judge:'tests',answer:'scala/p001.answer.md',passed:1,total:1})+'\n');
+ await f.handler.poll();assert.ok(!actions.includes('lessons'));
+ assert.equal((await(await fetch(f.url+'/api/coach/notes-status')).json()).note.status,'working');
+ release();assert.equal((await pending).status,200);
+ assert.ok(!readFileSync(join(f.dir,'log.jsonl'),'utf8').includes('session-ended'));
 });
 
 test('examples persist beside canonical and proposed problems, retain earlier versions and record provenance without a verdict',async t=>{
@@ -411,7 +411,7 @@ test('a model or effort the catalogue does not list gets 400 and starts no provi
  assert.equal((await f.post('feedback',{...base,model:'unlisted',answer:'scala/p001.answer.md'})).status,400);
  assert.equal(calls.length,0);assert.deepEqual(events(f),[]);assert.deepEqual(readdirSync(join(f.dir,'scala')),['p001.md']);
  for(const ok of [{},{model:'gpt-test-a'},{model:'gpt-test-b',effort:'ultra'},{provider:'agy'},{provider:'claude',model:'fable',effort:'max'}])assert.equal((await f.post('ask',{...base,...ok})).status,200,JSON.stringify(ok));
- assert.deepEqual(calls.filter(c=>c.action!=='note').map(c=>[c.provider,c.model,c.effort]),[['codex','',''],['codex','gpt-test-a',''],['codex','gpt-test-b','ultra'],['agy','',''],['claude','fable','max']]);
+ assert.deepEqual(calls.map(c=>[c.provider,c.model,c.effort]),[['codex','',''],['codex','gpt-test-a',''],['codex','gpt-test-b','ultra'],['agy','',''],['claude','fable','max']]);
 });
 test('an accepted choice reaches the provider and every record that names the provider; the chat header and cached feedback do not change',async t=>{
  const calls=[];const f=await fixture(t,async request=>{calls.push(request);return {message:'Think.'};});
@@ -421,7 +421,7 @@ test('an accepted choice reaches the provider and every record that names the pr
  const submitted=await(await f.post('submit',{...f.frame,...pick,draft:'my answer',requestId:'agent-submit-123456'})).json();
  const feedback={...f.frame,...pick,draft:'x',answer:submitted.frame.submission};
  assert.equal((await f.post('feedback',feedback)).status,200);
- assert.deepEqual(calls.filter(c=>c.action!=='note').map(c=>[c.action,c.model,c.effort]),[['chat','gpt-test-a','high'],['example','gpt-test-a','high'],['feedback','gpt-test-a','high']]);
+ assert.deepEqual(calls.map(c=>[c.action,c.model,c.effort]),[['chat','gpt-test-a','high'],['example','gpt-test-a','high'],['feedback','gpt-test-a','high']]);
  const rows=events(f);assert.deepEqual(rows.map(e=>[e.event,e.provider,e.model,e.effort]),[['asked','codex','gpt-test-a','high'],['example','codex','gpt-test-a','high'],['answered','codex','gpt-test-a','high']]);
  assert.ok(readFileSync(join(f.dir,'scala/p001.example.md'),'utf8').includes('provider: "codex"\nmodel: "gpt-test-a"\neffort: "high"\ncreated_at: '));
  assert.ok(readFileSync(join(f.dir,'scala/p001.feedback.md'),'utf8').includes('provider: codex\nmodel: gpt-test-a\neffort: high\ncreated_at: '));

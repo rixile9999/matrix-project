@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, realpathSync, existsSync, renameSync, unlinkSync, lstatSync } from 'node:fs';
 import { join, resolve, dirname, sep } from 'node:path';
 import { askCoach } from './index.mjs';
-import { createNoteService } from './notes.mjs';
+import { createAutoNotes } from './auto-notes.mjs';
 import { createWorkStore, limitMillis } from './work.mjs';
 import { createLearningStore } from './learning.mjs';
 import { runTests, reviewText, reviewOutput, numberOrNull } from './grade.mjs';
@@ -19,6 +19,7 @@ const document = raw => {
 };
 const body = async req => { const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>(req.url==='/api/coach/work'?1000000:150000))fail(413,'Input too large');chunks.push(chunk);}try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{fail(400,'Invalid JSON');} };
 const fence = text => '`'.repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map(match => match[0].length + 1)));
+const POSTS = ['open', 'work', 'save', 'feedback', 'submit', 'ask'].map(name => '/api/coach/' + name);
 const VERDICTS = ['pass', 'fail', 'partial', 'unknown'];
 const reviewName = answer => answer.replace(/\.answer(\d*)\.md$/, '.review$1.md');
 const nobody = () => ({ cards: 0, notes: [] });
@@ -40,7 +41,8 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
     const accepted = acceptsAgent({ providerKnown: Boolean(entry), modelGiven: model !== '', modelListed: Boolean(listed), effortGiven: effort !== '', effortSupported: Boolean(listed?.efforts.includes(effort)) });
     return { accepted, model, effort };
   };
-  const noteService=createNoteService(root,{generate:ask,...notes});
+  // Automatic notes wait while this handler serves the learner: lessons are not started during a coach request or a grading run.
+  const noteService=createAutoNotes(root,{generate:ask,busy:()=>busy,...notes});
   const safe = relative => {
     const path=resolve(root,relative);
     if(!path.startsWith(root+sep)||!realpathSync(dirname(path)).startsWith(root+sep))fail(400,'Invalid path');
@@ -137,17 +139,12 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
         try{const value=review();if(Number.isInteger(value?.cards)&&value.cards>=0&&Array.isArray(value.notes))due={cards:value.cards,notes:value.notes.filter(note=>typeof note==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(note))};}catch{}
         send(res,200,{token,problems:problems.sort(),providers:[...PROVIDER_IDS],agents:await loadAgents(),notionConfigured:noteService.configured(),review:due});return true;
       }
-      if(req.method==='GET'&&url.pathname==='/api/coach/notes-status'){send(res,200,{note:noteService.read()});return true;}
+      if(req.method==='GET'&&url.pathname==='/api/coach/notes-status'){send(res,200,noteService.view());return true;}
       if(req.method==='GET'&&url.pathname==='/api/coach/progress'){send(res,200,{stage});return true;}
       if(req.method!=='POST')fail(405,'Method not allowed');
+      if(!POSTS.includes(url.pathname))fail(404,'Not found');
       if(req.headers['x-study-coach']!==token)fail(403,'Invalid request token');
       const b=await body(req);if(!b||typeof b!=='object')fail(400,'Invalid request');
-      if(url.pathname==='/api/coach/session-ended'){
-        const rows=events(),last=rows.filter(e=>e.event!=='session-ended').at(-1);
-        if(last){const requestId=hash(JSON.stringify(last));if(!rows.some(e=>e.event==='session-ended'&&e.requestId===requestId))writeFileSync(join(root,'log.jsonl'),JSON.stringify({at:new Date().toISOString(),field:null,id:null,parent:null,depth:null,event:'session-ended',requestId})+'\n',{flag:'a'});}
-        void noteService.poll();send(res,200,{note:noteService.read(),message:'Session ended; notes update automatically / 세션 종료 · 노트 자동 정리 중'});return true;
-      }
-      if(url.pathname.startsWith('/api/coach/notes-')){send(res,200,await noteService.perform(url.pathname.slice('/api/coach/notes-'.length),b));return true;}
       problemPath(b.path);
       if(url.pathname==='/api/coach/open'){send(res,200,{frame:frame(b.path),message:''});return true;}
       if(url.pathname==='/api/coach/work'){if(b.problem!==read(b.path))fail(409,'Problem changed on disk');send(res,200,work.append(b.path,b.problem,b.events));return true;}

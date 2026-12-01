@@ -1,4 +1,5 @@
 // node coach/lessons.mjs <field>/<pNNN>.md [--provider codex] [--model …] [--effort …] [--dir <study dir>] [--dry-run]
+// node coach/lessons.mjs --merge <field> [--provider codex] [--model …] [--effort …] [--dir <study dir>] [--dry-run]   (see merge.mjs)
 // Writes the lessons of one already-passed root problem and regenerates the field's book. Never contacts Notion.
 import { appendFileSync, existsSync, linkSync, lstatSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -77,24 +78,36 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--dry-run') options.dry = true;
-    else if (['--provider', '--model', '--effort', '--dir'].includes(arg)) { const value = argv[++i]; if (value == null || value.startsWith('--')) fail(arg + ' needs a value'); options[arg.slice(2)] = value; }
+    else if (['--provider', '--model', '--effort', '--dir', '--merge'].includes(arg)) { const value = argv[++i]; if (value == null || value.startsWith('--')) fail(arg + ' needs a value'); options[arg.slice(2)] = value; }
     else if (arg.startsWith('--')) fail('Unknown option ' + arg);
     else rest.push(arg);
+  }
+  if (options.provider && !PROVIDERS.includes(options.provider)) fail('Unknown provider ' + options.provider);
+  if (options.merge !== undefined) {
+    if (rest.length || !FIELD.test(options.merge)) fail('Usage: node coach/lessons.mjs --merge <field> [--provider codex] [--model …] [--effort …] [--dir <study dir>] [--dry-run]');
+    return options;
   }
   if (rest.length !== 1) fail('Usage: node coach/lessons.mjs <field>/<pNNN>.md [--provider codex] [--model …] [--effort …] [--dir <study dir>] [--dry-run]');
   const problem = parseProblem(rest[0]);
   if (!problem) fail('The problem must be a root problem file such as monad/p002.md');
-  if (options.provider && !PROVIDERS.includes(options.provider)) fail('Unknown provider ' + options.provider);
   return { ...problem, ...options };
 }
 
 export async function main(argv, io = { log: console.log, generate: askCoach, run: spawnRun }) {
   const options = parseArgs(argv);
+  if (options.merge !== undefined) {
+    // Loaded here because merge.mjs reads this file's helpers.
+    const { describeMerge, produceMerge } = await import('./merge.mjs');
+    const merged = await produceMerge({ root: resolve(options.dir), field: options.merge, provider: options.provider, model: options.model ?? '', effort: options.effort ?? '', dryRun: options.dry, generate: io.generate });
+    io.log(describeMerge(merged, { dry: options.dry }));
+    return merged;
+  }
   const result = await produceLessons({ root: resolve(options.dir), field: options.field, id: options.id, provider: options.provider, model: options.model ?? '', effort: options.effort ?? '', dryRun: options.dry, generate: io.generate, run: io.run });
   io.log(describe(result, { dry: options.dry }));
   return result;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { await main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 1; }
+  // Not awaited at the top level: merge.mjs imports this file, so its import can only finish once this module has.
+  main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
 }

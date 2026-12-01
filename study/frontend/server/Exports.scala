@@ -82,8 +82,57 @@ object Exports {
     val hasLessons: Boolean = js.native
   }
   @js.native trait ProgressFacts extends js.Object {
+    val today: Int = js.native
+    val day: Int = js.native
     val worked: Boolean = js.native
-    val passed: Boolean = js.native
+    val hasPass: Boolean = js.native
+    val passDay: Int = js.native
+  }
+  @js.native trait StartFacts extends js.Object {
+    val due: Boolean = js.native
+    val busy: Boolean = js.native
+    val waitOver: Boolean = js.native
+  }
+  @js.native trait UploadFacts extends js.Object {
+    val configured: Boolean = js.native
+    val content: String = js.native
+    val sent: String = js.native
+    val settled: Boolean = js.native
+    val waitOver: Boolean = js.native
+  }
+  @js.native trait NoteStatusFacts extends js.Object {
+    val paused: Boolean = js.native
+    val writing: Boolean = js.native
+    val uploading: Boolean = js.native
+    val failed: Boolean = js.native
+    val unconfigured: Boolean = js.native
+  }
+
+  @js.native trait GroupFacts extends js.Object {
+    val keep: Int = js.native
+    val drops: js.Array[Int] = js.native
+  }
+  @js.native trait AcceptFacts extends js.Object {
+    val count: Int = js.native
+    val groups: js.Array[GroupFacts] = js.native
+  }
+  @js.native trait StandFacts extends js.Object {
+    val drop: Boolean = js.native
+    val keeper: Boolean = js.native
+    val keeperHere: Boolean = js.native
+    val keeperDropped: Boolean = js.native
+  }
+  @js.native trait MergeDueFacts extends js.Object {
+    val met: js.Array[Boolean] = js.native
+    val lessons: js.Array[Boolean] = js.native
+    val hasMerge: Boolean = js.native
+    val busy: Boolean = js.native
+    val waitOver: Boolean = js.native
+  }
+  @js.native trait SectionCounts extends js.Object {
+    val lessons: Int = js.native
+    val errors: Int = js.native
+    val terms: Int = js.native
   }
 
   private def count(c: Counts, pick: Known => BigInt): js.Any = c match {
@@ -220,11 +269,12 @@ object Exports {
     case "drilled"=>Drilled()
     case "recalled"=>Recalled()
     case "session-ended"=>SessionEnded()
+    case "day-closed"=>DayClosed()
     case "lessons"=>LessonsWritten()
     case other=>throw new IllegalArgumentException("unknown note event: "+other)
   }
 
-  /** kind: 'submitted'|'judged'|'asked'|'example'|'drilled'|'recalled'|'session-ended'|'lessons'. Returns 'none'|'line'|'progress'|'lessons'. */
+  /** kind: 'submitted'|'judged'|'asked'|'example'|'drilled'|'recalled'|'session-ended'|'day-closed'|'lessons'. Returns 'none'|'line'|'progress'|'lessons'. */
   @JSExportTopLevel("noteEntry")
   def noteEntry(kind: String): String = entryFor(eventOf(kind)) match {
     case NoEntry()=>"none"
@@ -233,7 +283,55 @@ object Exports {
     case LessonsBlock()=>"lessons"
   }
 
-  /** Whether a problem worked on that day is listed as still in progress. */
+  /** Whether a problem worked on `day` is listed as still in progress (days are whole numbers; `passDay` is read only with `hasPass`). */
   @JSExportTopLevel("progressListed")
-  def progressListed(f: ProgressFacts): Boolean = progressLine(f.worked,f.passed)
+  def progressListed(f: ProgressFacts): Boolean = progressLine(BigInt(f.today),BigInt(f.day),f.worked,f.hasPass,BigInt(f.passDay))
+
+  /** Whether a due lessons job starts now. */
+  @JSExportTopLevel("lessonsMayStart")
+  def lessonsMayStart(f: StartFacts): Boolean = lessonsStart(f.due,f.busy,f.waitOver)
+
+  /** Whether a local file is uploaded now. `content` and `sent` identify the local and the last uploaded content. */
+  @JSExportTopLevel("uploadIsDue")
+  def uploadIsDue(f: UploadFacts): Boolean = uploadDue(f.configured,f.content,f.sent,f.settled,f.waitOver)
+
+  /** 'idle' | 'working' | 'uploading' | 'retrying' | 'unconfigured' | 'error' */
+  @JSExportTopLevel("noteStatus")
+  def noteStatus(f: NoteStatusFacts): String = shown(Server.StatusFacts(f.paused,f.writing,f.uploading,f.failed,f.unconfigured)) match {
+    case Idle()=>"idle"
+    case Working()=>"working"
+    case Uploading()=>"uploading"
+    case Retrying()=>"retrying"
+    case Unconfigured()=>"unconfigured"
+    case Paused()=>"error"
+  }
+
+  private def idsOf(xs: js.Array[Int]): Ids = xs.toList.foldRight(NoIds(): Ids)((n,rest)=>Id(BigInt(n),rest))
+  private def flagsOf(f: Flags): List[Boolean] = f match {
+    case NoFlags()=>Nil
+    case Flag(on,rest)=>on :: flagsOf(rest)
+  }
+  private def criteriaOf(xs: js.Array[Boolean]): Criteria = xs.toList.foldRight(End(): Criteria)((met,rest)=>Item(met,rest))
+
+  /** One boolean per proposed group, in order: whether it is accepted. `count`: the section's number of items; a number that names no item is 0. */
+  @JSExportTopLevel("acceptsMergeGroups")
+  def acceptsMergeGroups(f: AcceptFacts): js.Array[Boolean] = {
+    val groups=f.groups.toList.foldRight(NoGroups(): Groups)((g,rest)=>Group(BigInt(g.keep),idsOf(g.drops),rest))
+    js.Array(flagsOf(accepted(BigInt(f.count),NoIds(),groups)):_*)
+  }
+
+  /** One boolean per item of a section, in book order: `true` stays in the book, `false` is left out. */
+  @JSExportTopLevel("mergeKeeps")
+  def mergeKeeps(items: js.Array[StandFacts]): js.Array[Boolean] = {
+    val shelf=items.toList.foldRight(NoStands(): Shelf)((s,rest)=>Stands(Stand(s.drop,s.keeper,s.keeperHere,s.keeperDropped),rest))
+    js.Array(flagsOf(keeps(shelf)):_*)
+  }
+
+  /** Whether the merge of a field's book is to run now. */
+  @JSExportTopLevel("mergeIsDue")
+  def mergeIsDue(f: MergeDueFacts): Boolean = mergeDue(criteriaOf(f.met),criteriaOf(f.lessons),f.hasMerge,f.busy,f.waitOver)
+
+  /** Whether the coach has anything to choose from: some section has two items. */
+  @JSExportTopLevel("mergeIsWorthAsking")
+  def mergeIsWorthAsking(f: SectionCounts): Boolean = worthAsking(BigInt(f.lessons),BigInt(f.errors),BigInt(f.terms))
 }

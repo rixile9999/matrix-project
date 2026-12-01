@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { codeBlocks, extractChecks, verifyExample } from '../note-examples.mjs';
 import { createEntryBuilder, composePage, escapeMarkdown, prepareDraft } from '../note-entries.mjs';
 
-// What an event adds to the day's note is the verified `noteEntry` rule and which problems are listed is `progressListed`; these tests
+// What an event adds to the day's note is the verified `noteEntry` rule and which problems a closed day lists is `progressListed`; these tests
 // cover only the boundary that reads records and problem files into those facts and writes the entry text.
-const at = '2026-11-30T12:00:00.000Z';
+const at = '2026-11-30T12:00:00.000Z', DAY = '2026-11-30';
 const pass = id => ({ at, field: 'monad', id, event: 'reviewed', verdict: 'pass', cause: 'none', gap: null, judge: 'tests', answer: 'monad/' + id + '.answer.md', passed: 1, total: 1 });
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'note-entries-'));
@@ -30,11 +30,11 @@ test('a drill or a recall is one compact line; submissions, verdicts, questions 
   for (const event of ['asked', 'answered', 'reviewed', 'example', 'posed', 'noted']) assert.equal(builder.entry({ ...noisy, event }), '');
 });
 
-test('a session end lists the problems of that day that are still in progress, by title, and nothing else', async t => {
+test('a closed day lists the problems worked on that day that have no pass on or before it, by title, and nothing else', async t => {
   const f = fixture(t);
   f.put('p001.md', '---\nid: p001\n---\n# 구성 / Composition\n');
   f.put('p002.md', '# Operations\n');
-  const later = '2026-12-02T12:00:00.000Z';
+  const later = '2026-12-02T12:00:00.000Z', close = day => ({ at: later, event: 'day-closed', day }), today = { today: '2026-12-03' };
   const rows = [
     { at: '2026-11-28T12:00:00.000Z', field: 'monad', id: 'p004', event: 'asked' },
     { at, field: 'monad', id: 'p001', event: 'answered' },
@@ -43,16 +43,20 @@ test('a session end lists the problems of that day that are still in progress, b
     { at, field: 'monad', id: 'p002', event: 'asked' },
     { at, field: 'monad', id: 'p003', event: 'answered' },
     { ...pass('p002') },
-    { at, field: null, id: null, event: 'session-ended' },
     { at: later, field: 'monad', id: 'p005', event: 'answered' },
-    { at, field: 'monad', id: 'p006', event: 'answered' }
+    { at: later, field: 'monad', id: 'p001', event: 'reviewed', verdict: 'pass', judge: 'tests' }
   ];
-  const end = rows[7], builder = f.build(rows);
-  // the day's work up to the session's end: p001 (with its child and proposal) and p003 have no pass; p002 passed; p004 is another day; p005 and p006 come later in the log
-  assert.equal(builder.entry(end, { upto: 8 }), '- 진행 중 · 구성 / Composition\n- 진행 중 · monad/p003');
-  assert.equal(builder.entry({ ...end, at: later }, { upto: 8 }), '');
-  const done = f.build([{ at, field: 'monad', id: 'p002', event: 'answered' }, pass('p002'), { at, field: null, id: null, event: 'session-ended' }]);
-  assert.equal(done.entry({ at, event: 'session-ended' }, { upto: 3 }), '');
+  const builder = f.build(rows);
+  // p001 (with its child and proposal) and p003 have no pass by the end of the day; p002 passed that day; p004 was another day; p005 is later.
+  // p001 passes two days later: the day still lists it.
+  assert.equal(builder.entry(close(DAY), today), '- 진행 중 · 구성 / Composition\n- 진행 중 · monad/p003');
+  assert.equal(builder.entry(close('2026-11-28'), today), '- 진행 중 · monad/p004');
+  assert.equal(builder.entry(close('2026-12-02'), today), '- 진행 중 · monad/p005');
+  // today is never closed, and a day nothing was worked on lists nothing
+  assert.equal(builder.entry(close('2026-12-03'), today), '');
+  assert.equal(builder.entry(close('2026-11-29'), today), '');
+  // an old session-ended record adds nothing
+  assert.equal(builder.entry({ at, event: 'session-ended' }, today), '');
 });
 
 test('a pass row names the lessons of its problem through the caller; an unsolved problem asks for names that are hidden from drafts', async t => {

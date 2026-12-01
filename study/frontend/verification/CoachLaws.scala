@@ -21,31 +21,18 @@ object CoachLaws {
       case _=>true
     }
   }.ensuring((r: Boolean)=>r)
-  def noteReplyPreservesProblem(m: Model, ticket: BigInt, note: Note, message: String): Boolean = {
-    require(valid(m))
-    val result=update(m,NoteCompleted(ticket,note,message)).model
-    result.frame==m.frame && result.parents==m.parents
-  }.ensuring((r: Boolean)=>r)
   def observationPreservesWorkspace(m: Model, ticket: BigInt, note: Note): Boolean = {
     require(valid(m))
     val result=update(m,ObservedNote(ticket,note)).model
     result.frame==m.frame && result.parents==m.parents && result.pending==m.pending && result.serial==m.serial
   }.ensuring((r: Boolean)=>r)
-  def observationPreservesEdits(m: Model, ticket: BigInt, note: Note): Boolean = {
-    require(valid(m) && m.note.markdown!=m.note.saved)
-    val result=update(m,ObservedNote(ticket,note)).model.note
-    result.markdown==m.note.markdown && result.saved==m.note.saved && result.version==m.note.version
+  def aCurrentObservationIsShown(m: Model, ticket: BigInt, note: Note): Boolean = {
+    require(valid(m) && ticket==m.serial)
+    update(m,ObservedNote(ticket,note)).model.note==note
   }.ensuring((r: Boolean)=>r)
   def staleObservation(m: Model, ticket: BigInt, note: Note): Boolean = {
     require(valid(m) && ticket!=m.serial)
     update(m,ObservedNote(ticket,note))==Transition(m,None())
-  }.ensuring((r: Boolean)=>r)
-  def saveEditsExistingNote(m: Model): Boolean = {
-    require(valid(m))
-    update(m,Start(SaveNote(),"" )).effect match {
-      case Request(w)=>w.note.path!="" && w.note.saved!="" && w.note.markdown!="" && w.note.markdown!=w.note.saved
-      case _=>true
-    }
   }.ensuring((r: Boolean)=>r)
   def proposalAllowsSubmission(m: Model): Boolean = {
     require(valid(m) && ready(m) && m.frame.path!="" && m.frame.draft!="" && m.frame.proposal)
@@ -146,7 +133,7 @@ object CoachLaws {
     t.effect==None() && t.model.frame==m.frame && t.model.parents==m.parents && t.model.serial==m.serial && t.model.provider==m.provider &&
       t.model.model==m.model && t.model.effort==m.effort && t.model.notice==m.notice && t.model.note==m.note && (m.pending match {
         case w:Waiting=>t.model.pending match {
-          case v:Waiting=>v.ticket==w.ticket && v.kind==w.kind && v.frame==w.frame && v.provider==w.provider && v.model==w.model && v.effort==w.effort && v.target==w.target && v.note==w.note
+          case v:Waiting=>v.ticket==w.ticket && v.kind==w.kind && v.frame==w.frame && v.provider==w.provider && v.model==w.model && v.effort==w.effort && v.target==w.target
           case _=>false
         }
         case _=>t.model.pending==m.pending
@@ -187,6 +174,35 @@ object CoachLaws {
       case Request(w)=>shownStage(w)==firstStage(kind) && (kind!=Submit() || shownStage(w)=="saving") && (!(kind==Chat() || kind==Child() || kind==Example() || kind==Feedback()) || shownStage(w)=="coach")
       case _=>true
     }
+  }.ensuring((r: Boolean)=>r)
+  def theBookOfTheFieldWins(n: Note, field: String): Boolean = {
+    require(field!="" && bookFor(n.books,field)!="")
+    noteLink(n,field)==bookFor(n.books,field)
+  }.ensuring((r: Boolean)=>r)
+  def withoutABookTheDayPageIsShown(n: Note, field: String): Boolean = {
+    require(field=="" || bookFor(n.books,field)=="")
+    noteLink(n,field)==n.url
+  }.ensuring((r: Boolean)=>r)
+  def withoutAnyLinkNothingIsShown(n: Note, field: String): Boolean = {
+    require((field=="" || bookFor(n.books,field)=="") && n.url=="")
+    noteLink(n,field)==""
+  }.ensuring((r: Boolean)=>r)
+  def aBookOfAnotherFieldIsNeverUsed(field: String, other: String, url: String, tail: Books, day: String, status: String, error: String): Boolean = {
+    require(field!=other && bookFor(tail,field)=="")
+    noteLink(Note(status,error,day,MoreBooks(other,url,tail)),field)==day
+  }.ensuring((r: Boolean)=>r)
+  def anIdleOrUnknownStatusIsSilent(status: String): Boolean = {
+    require(status=="idle" || (status!="working" && status!="uploading" && status!="retrying" && status!="unconfigured" && status!="error"))
+    noteWord(status)=="" && !noteBusy(status)
+  }.ensuring((r: Boolean)=>r)
+  def eachKnownStatusHasItsOwnWord(): Boolean = {
+    noteWord("working")=="writing" && noteWord("uploading")=="uploading" && noteWord("retrying")=="retrying" && noteWord("unconfigured")=="unconfigured" && noteWord("error")=="error"
+  }.ensuring((r: Boolean)=>r)
+  def onlyWritingAndUploadingMove(status: String): Boolean = {
+    noteBusy(status)==(status=="working" || status=="uploading")
+  }.ensuring((r: Boolean)=>r)
+  def theErrorTextStaysInTheTooltip(status: String, error: String): Boolean = {
+    (!(status=="retrying" || status=="error") || noteHint(status,error)==error) && ((status=="retrying" || status=="error") || noteHint(status,error)=="")
   }.ensuring((r: Boolean)=>r)
   def waitingDoesNotConsumeSolvingTime(c: Work.Clock, now: BigInt): Boolean = {
     require(Work.valid(c) && now>=0 && c.mode!=Work.Working())

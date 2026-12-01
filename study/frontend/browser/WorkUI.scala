@@ -102,8 +102,7 @@ object WorkUI {
       if(r.clock.mode==Work.Finished()){r.attempt+=1;r.clock=Work.initial(now)}
       val seq=r.capture(w.frame.draft,"checkpoint");r.mode(Work.Coaching(),"coach")
       r.flush(seq).map(_=>js.Dynamic.literal(session=r.session,seq=seq.toDouble))
-    }else if(w.kind==Coach.Load()||w.kind==Coach.FinishStudy()){
-      if(w.kind==Coach.FinishStudy())active.foreach{r=>r.clock=Work.switch(r.clock,Work.Finished(),now);r.capture(r.text,"pause")}
+    }else if(w.kind==Coach.Load()){
       active.map(_.flush().map(_=>null.asInstanceOf[js.Dynamic])).getOrElse(Future.successful(null.asInstanceOf[js.Dynamic]))
     }else Future.successful(null.asInstanceOf[js.Dynamic])
   }

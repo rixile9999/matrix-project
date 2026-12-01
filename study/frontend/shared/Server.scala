@@ -216,7 +216,11 @@ object Server {
     * exists or a job on it is already waiting. */
   def lessonsDue(passed: Boolean, root: Boolean, hasLessons: Boolean): Boolean = passed && root && !hasLessons
 
+  /** The lessons job starts only when it is due, nothing learner-facing is in flight and its wait after a failure is over. */
+  def lessonsStart(due: Boolean, busy: Boolean, waitOver: Boolean): Boolean = due && !busy && waitOver
+
   // ---- what an event adds to the day's note ----
+  /** `SessionEnded` is an old record that is no longer written; it adds nothing. `DayClosed` is the first poll after a day is over. */
   sealed abstract class Event
   case class Submitted() extends Event
   case class Judged() extends Event
@@ -225,6 +229,7 @@ object Server {
   case class Drilled() extends Event
   case class Recalled() extends Event
   case class SessionEnded() extends Event
+  case class DayClosed() extends Event
   case class LessonsWritten() extends Event
   sealed abstract class Entry
   case class NoEntry() extends Entry
@@ -234,10 +239,125 @@ object Server {
   def entryFor(e: Event): Entry = e match {
     case Drilled()=>CompactLine()
     case Recalled()=>CompactLine()
-    case SessionEnded()=>ProgressLines()
+    case DayClosed()=>ProgressLines()
     case LessonsWritten()=>LessonsBlock()
     case _=>NoEntry()
   }
-  /** At a session's end a problem worked on that day is listed while no executed pass is on record for it. */
-  def progressLine(worked: Boolean, passed: Boolean): Boolean = worked && !passed
+  /** Days are whole numbers. On day `day` a problem worked on that day is listed as still in progress while no executed pass is on record
+    * for it on or before that day; `passDay` is the day of its first pass (read only when `hasPass`). Today is never closed. */
+  def progressLine(today: BigInt, day: BigInt, worked: Boolean, hasPass: Boolean, passDay: BigInt): Boolean =
+    day<today && worked && !(hasPass && passDay<=day)
+
+  // ---- uploading a local file to Notion ----
+  /** `content` and `sent` identify the local content and the content last uploaded. Due once Notion is configured, the content differs,
+    * it has stayed unchanged for the settle time and the wait after a failure is over. */
+  def uploadDue(configured: Boolean, content: String, sent: String, settled: Boolean, waitOver: Boolean): Boolean =
+    configured && content!=sent && settled && waitOver
+
+  // ---- what the note line shows ----
+  /** `paused`: processing stopped on an error. `writing`: lessons or a note are being written or wait to be. `uploading`: an upload is
+    * in flight or queued. `failed`: an item failed and waits. `unconfigured`: an item waits for Notion and Notion is not configured. */
+  case class StatusFacts(paused: Boolean, writing: Boolean, uploading: Boolean, failed: Boolean, unconfigured: Boolean)
+  sealed abstract class Shown
+  case class Idle() extends Shown
+  case class Working() extends Shown
+  case class Uploading() extends Shown
+  case class Retrying() extends Shown
+  case class Unconfigured() extends Shown
+  case class Paused() extends Shown
+  def shown(f: StatusFacts): Shown =
+    if(f.paused)Paused()
+    else if(f.writing)Working()
+    else if(f.uploading)Uploading()
+    else if(f.failed)Retrying()
+    else if(f.unconfigured)Unconfigured()
+    else Idle()
+
+  // ---- merging the items of a field book that state the same rule ----
+  /** What the coach may do is choose among existing items: it names them by number (1-based, in book order, per section) and the
+    * server maps the numbers to keys. A number that names no item of the section (a reference into another section, a word that is
+    * no number) reaches these rules as 0. No text of the coach reaches the book. */
+  sealed abstract class Ids
+  case class NoIds() extends Ids
+  case class Id(n: BigInt, rest: Ids) extends Ids
+  def has(l: Ids, x: BigInt): Boolean = l match {
+    case NoIds()=>false
+    case Id(n,r)=>n==x || has(r,x)
+  }
+  def within(l: Ids, count: BigInt): Boolean = l match {
+    case NoIds()=>true
+    case Id(n,r)=>n>=1 && n<=count && within(r,count)
+  }
+  def repeats(l: Ids): Boolean = l match {
+    case NoIds()=>false
+    case Id(n,r)=>has(r,n) || repeats(r)
+  }
+  def meets(a: Ids, b: Ids): Boolean = a match {
+    case NoIds()=>false
+    case Id(n,r)=>has(b,n) || meets(r,b)
+  }
+  def join(a: Ids, b: Ids): Ids = a match {
+    case NoIds()=>b
+    case Id(n,r)=>Id(n,join(r,b))
+  }
+  /** `count`: how many items the section has. `used`: the items of the groups accepted before. */
+  def groupOk(count: BigInt, used: Ids, keep: BigInt, drops: Ids): Boolean =
+    drops!=NoIds() && keep>=1 && keep<=count && within(drops,count) && !has(drops,keep) && !repeats(drops) && !has(used,keep) && !meets(drops,used)
+  /** The items taken after one more group: an accepted group takes every item it names, a rejected one takes nothing. */
+  def claimed(count: BigInt, used: Ids, keep: BigInt, drops: Ids): Ids =
+    if(groupOk(count,used,keep,drops))Id(keep,join(drops,used)) else used
+  sealed abstract class Groups
+  case class NoGroups() extends Groups
+  case class Group(keep: BigInt, drops: Ids, rest: Groups) extends Groups
+  sealed abstract class Flags
+  case class NoFlags() extends Flags
+  case class Flag(on: Boolean, rest: Flags) extends Flags
+  /** One verdict per proposed group, in order. */
+  def accepted(count: BigInt, used: Ids, g: Groups): Flags = g match {
+    case NoGroups()=>NoFlags()
+    case Group(k,d,r)=>Flag(groupOk(count,used,k,d),accepted(count,claimed(count,used,k,d),r))
+  }
+
+  /** Facts about one item of the book, read against the stored groups (keys, not numbers). `drop`: a group lists it as a drop. `keeper`: a
+    * group names it as keeper. `keeperHere`: the keeper of its group is in the book. `keeperDropped`: that keeper is itself listed as a drop. */
+  case class Stand(drop: Boolean, keeper: Boolean, keeperHere: Boolean, keeperDropped: Boolean)
+  def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped
+  sealed abstract class Shelf
+  case class NoStands() extends Shelf
+  case class Stands(s: Stand, rest: Shelf) extends Shelf
+  /** One verdict per item of a section, in book order: `true` stays, `false` is left out. */
+  def keeps(s: Shelf): Flags = s match {
+    case NoStands()=>NoFlags()
+    case Stands(h,t)=>Flag(!leftOut(h),keeps(t))
+  }
+  def shelfSize(s: Shelf): BigInt = {
+    s match {
+      case NoStands()=>BigInt(0)
+      case Stands(_,t)=>1+shelfSize(t)
+    }
+  }.ensuring((n: BigInt)=>n>=0)
+  def flagSize(f: Flags): BigInt = {
+    f match {
+      case NoFlags()=>BigInt(0)
+      case Flag(_,t)=>1+flagSize(t)
+    }
+  }.ensuring((n: BigInt)=>n>=0)
+  def allOn(f: Flags): Boolean = f match {
+    case NoFlags()=>true
+    case Flag(on,t)=>on && allOn(t)
+  }
+  def noDrops(s: Shelf): Boolean = s match {
+    case NoStands()=>true
+    case Stands(h,t)=> !h.drop && noDrops(t)
+  }
+
+  // ---- when the merge of a field's book is due, and whether it needs the coach ----
+  /** `met`: per criterion of the field's goal, an executed pass of its problem is on record. `lessons`: per criterion, its lessons file
+    * exists. `hasMerge`: the merge file exists. Due once the goal is complete, every lessons file is there, nothing is merged yet, nothing
+    * learner-facing is in flight and the wait after a failure is over. */
+  def mergeDue(met: Criteria, lessons: Criteria, hasMerge: Boolean, busy: Boolean, waitOver: Boolean): Boolean =
+    met!=End() && allMet(met) && allMet(lessons) && !hasMerge && !busy && waitOver
+  /** A section needs a second item before two of its items can say the same. */
+  def askable(count: BigInt): Boolean = count>=2
+  def worthAsking(lessons: BigInt, errors: BigInt, terms: BigInt): Boolean = askable(lessons) || askable(errors) || askable(terms)
 }

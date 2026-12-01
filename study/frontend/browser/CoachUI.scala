@@ -49,8 +49,6 @@ object CoachUI {
   var reviewNotes=Vector.empty[String]
   var abort: Option[dom.AbortController]=scala.None
   var korean=dom.window.localStorage.getItem("drill-language")=="ko"
-  var noteEditorOpen=false
-  var sessionActive=false
   var observing=false
   var pollTimer=0
   // The wait indicator's poll: one timer, owned by the request it watches.
@@ -121,7 +119,14 @@ object CoachUI {
   }
   def t(en: String,ko: String): String=if(korean)ko else en
   def decode(v: js.Dynamic): Frame=Frame(str(v.path),str(v.problem),str(v.draft),str(v.saved),str(v.version),str(v.dialogue),"","",bool(v.proposal),str(v.submission),str(v.nextProblem),str(v.learningStatus),optionalText(v.verdict),optionalText(v.grade))
-  def decodeNote(v: js.Dynamic): Note=Note(str(v.path),str(v.markdown),str(v.saved),str(v.version),str(v.url),str(v.status),str(v.error),str(v.pending))
+  /** Every field may be missing; a field of the wrong type fails the whole poll, which changes nothing on screen. Only https URLs pass: string content is checked here, not in the proved core. */
+  def https(v: js.Dynamic): String={val u=optionalText(v);if(u.startsWith("https://"))u else ""}
+  def decodeNote(raw: js.Dynamic): Note={
+    val n=raw.note;val b=raw.books
+    val has=n!=null && !js.isUndefined(n) && js.typeOf(n)=="object"
+    val books=if(b!=null && !js.isUndefined(b) && js.typeOf(b)=="object")js.Object.keys(b.asInstanceOf[js.Object]).toVector.filter(_.nonEmpty).foldRight(NoBooks():Books){(f,rest)=>val u=https(b.selectDynamic(f));if(u=="")rest else MoreBooks(f,u,rest)}else NoBooks()
+    if(has)Note(Option(optionalText(n.status)).filter(_.nonEmpty).getOrElse("idle"),optionalText(n.error),https(n.url),books)else emptyNote.copy(books=books)
+  }
   def textArea(id: String,label: String,value: String)(edit: String=>Unit): dom.html.TextArea = {
     val a=el("textarea").asInstanceOf[dom.html.TextArea];a.id=id;a.setAttribute("aria-label",label);a.value=value;a.spellcheck=false;if(id=="coach-draft")a.maxLength=32000;a.disabled=model.pending match {case w:Waiting=>w.kind==Load();case _=>false}
     a.oninput=(e:dom.Event)=>{if(id=="coach-draft")WorkUI.inputType=Option(e.asInstanceOf[dom.InputEvent].inputType).getOrElse("edit");edit(a.value)};resizable(a,id);a
@@ -153,16 +158,11 @@ object CoachUI {
     node.id="coach-notice";node.setAttribute("role","status");node.setAttribute("aria-live","polite");node
   }
   def dispatch(msg: Msg): Unit={
-    msg match {
-      case Completed(ticket,result,_) if accepts(model,ticket)=>model.pending match {case w:Waiting if w.kind==Chat()||w.kind==Submit()||w.kind==Example()||(w.kind==Child()&&result.path==model.frame.path)=>sessionActive=true;case _=>()}
-      case NoteCompleted(ticket,_,_) if accepts(model,ticket)=>model.pending match {case w:Waiting if w.kind==FinishStudy()=>sessionActive=false;case _=>()}
-      case _=>()
-    }
     arrive=msg match {case Completed(ticket,_,_)=>accepts(model,ticket);case _=>false}
     val previous=model;val result=Coach.update(model,msg);model=result.model
     msg match {case Agent(_,_,_) if model!=previous=>saveAgent();case Edit(text)=>WorkUI.edited(model.frame.path,text);case Cancel()=>WorkUI.cancel();case Back() if model.frame.path!=previous.frame.path=>WorkUI.enter(model.frame);case _=>()}
     if(model.frame.path!="" && !paths.contains(model.frame.path))paths=paths:+model.frame.path
-    if(model!=previous)msg match {case Edit(_)|Question(_)|EditNote(_)=>patch();case ObservedNote(_,_)=>patchNotes();case Stage(_,_)=>patchStage();case _=>render()}
+    if(model!=previous)msg match {case Edit(_)|Question(_)=>patch();case ObservedNote(_,_)=>patchNotes();case Stage(_,_)=>patchStage();case _=>render()}
     msg match {
       case Completed(ticket,_,_) if accepts(previous,ticket)=>previous.pending match {
         case w:Waiting if w.kind==Feedback()=>Option(dom.document.getElementById("coach-dialogue")).foreach(_.scrollIntoView(false))
@@ -190,7 +190,7 @@ object CoachUI {
     case "coach"=>t("Thinking","생각 중")
     case "checking"=>t("Checking","검증 중")
     case "opening"=>t("Opening","여는 중")
-    case _=>t("Notes","노트")
+    case _=>""
   }
   /** Updates the indicator in place: the editors around it keep their focus, selection and scroll. */
   def paint(node: dom.Element,w: Waiting): Unit={
@@ -231,7 +231,7 @@ object CoachUI {
     if(stageKind(w.kind))watchProgress(w.ticket)
     val f=w.frame
     val kind=w.kind match {case Chat()=>"chat";case Child()=>"subproblem";case Example()=>"example";case _=>""}
-    val path=w.kind match {case Load()=>"open";case Save()=>"save";case Submit()=>"submit";case Feedback()=>"feedback";case ReadNote()=>"notes-read";case FinishStudy()=>"session-ended";case SaveNote()=>"notes-save";case RetryNotes()=>"notes-retry";case _=>"ask"}
+    val path=w.kind match {case Load()=>"open";case Save()=>"save";case Submit()=>"submit";case Feedback()=>"feedback";case _=>"ask"}
     if(w.kind==Submit() && (retryId==""||retryDraft!=f.draft||retryPath!=f.path)){
       retryWork=null;retryId=js.Dynamic.global.crypto.randomUUID().asInstanceOf[String];retryDraft=f.draft;retryPath=f.path
     }
@@ -241,7 +241,7 @@ object CoachUI {
       if(!accepts(model,w.ticket))throw new Exception("Request cancelled")
       val payload=js.Dynamic.literal(path=if(w.kind==Load())w.target else f.path,problem=f.problem,draft=f.draft,version=f.version,
         provider=w.provider,model=w.model,effort=w.effort,action=kind,message=if(w.kind==Child())(if(f.question.nonEmpty)f.question else t("I don't know","모르겠다"))else if(w.kind==Example())t("Show an example","예제를 보여줘")else f.question,
-        selection=f.selection,requestId=retryId,answer=f.submission,language=if(korean)"ko"else"en",work=reference,note=js.Dynamic.literal(path=w.note.path,markdown=w.note.markdown,version=w.note.version))
+        selection=f.selection,requestId=retryId,answer=f.submission,language=if(korean)"ko"else"en",work=reference)
       val options=new dom.RequestInit{};options.method=dom.HttpMethod.POST;options.headers=js.Dictionary("content-type"->"application/json","x-study-coach"->token)
       options.body=js.JSON.stringify(payload);options.signal=controller.signal
       dom.fetch("/api/coach/"+path,options).toFuture.flatMap{r=>r.json().toFuture.map{raw=>val data=raw.asInstanceOf[js.Dynamic];if(!r.ok)throw new Exception(str(data.error));data}}
@@ -251,11 +251,8 @@ object CoachUI {
         case Success(data)=>try{
           WorkUI.after(w,true,model.frame.draft)
           if(w.kind==Submit()){retryId="";retryWork=null}
-          if(noteKind(w.kind))dispatch(NoteCompleted(w.ticket,decodeNote(data.note),str(data.message)))
-          else {
-            val next=decode(data.frame)
-            dispatch(Completed(w.ticket,if(w.kind==Load()||(w.kind==Child()&&next.path!=f.path))WorkUI.enter(next)else next,str(data.message)))
-          }
+          val next=decode(data.frame)
+          dispatch(Completed(w.ticket,if(w.kind==Load()||(w.kind==Child()&&next.path!=f.path))WorkUI.enter(next)else next,str(data.message)))
         }catch{case e:Throwable=>WorkUI.cancel();dispatch(Failed(w.ticket,Option(e.getMessage).getOrElse("Could not open work record")))}
         case Failure(e)=>WorkUI.after(w,false,model.frame.draft);dispatch(Failed(w.ticket,(if(w.kind==Feedback())t("Answer saved. Feedback failed; retry feedback: ","답안은 저장됐어. 피드백 실패 · 피드백 다시 요청: ")else"")+Option(e.getMessage).getOrElse(t("Request failed","요청 실패"))))
       }
@@ -302,7 +299,6 @@ object CoachUI {
     reply.mkString("\n").trim
   }
   def render(): Unit={
-    val previousEditor=dom.document.getElementById("note-editor");if(previousEditor!=null)noteEditorOpen=previousEditor.hasAttribute("open")
     val boxes=stage.querySelectorAll(".coach-resizable")
     (0 until boxes.length).foreach{i=>val box=boxes(i).asInstanceOf[dom.html.Element];boxSizes(box.id)=(box.style.width,box.style.height)}
     clear(stage);stage.setAttribute("class","coach-workspace")
@@ -410,52 +406,33 @@ object CoachUI {
     if(model.frame.path.isEmpty)append(stage,notice())
     patch()
   }
+  /** The first path segment of the open problem names its field. */
+  def openField(): String={val p=model.frame.path;val i=p.indexOf('/');if(i>0)p.substring(0,i)else ""}
+  def noteLabel(word: String): String=word match {
+    case "writing"=>t("Writing","정리 중")
+    case "uploading"=>t("Uploading","올리는 중")
+    case "retrying"=>t("Retrying","다시 시도 중")
+    case "unconfigured"=>t("Notion not connected","Notion 연결 안 됨")
+    case "error"=>t("Notes error","노트 오류")
+    case _=>""
+  }
   def patchNotes(): Unit={
+    val link=dom.document.getElementById("note-notion")
+    if(link!=null){val a=link.asInstanceOf[dom.html.Anchor];val href=noteLink(model.note,openField());a.style.display=if(href=="")"none"else"";if(href!="" && a.href!=href)a.href=href}
     val status=dom.document.getElementById("note-status")
-    val label=model.note.status match {
-      case "generating"=>t("Organizing saved learning records…","저장된 학습 기록 정리 중…")
-      case "queued"|"saved"=>t("Markdown saved · sync queued","Markdown 저장됨 · 동기화 대기")
-      case "syncing"=>t("Syncing to Notion…","Notion 동기화 중…")
-      case "synced"=>t("Markdown saved · Notion synced","Markdown 저장 · Notion 동기화 완료")
-      case "retrying"=>t("Saved locally · will retry automatically","로컬 저장됨 · 자동 재시도 예정")
-      case "unconfigured"=>t("Saved locally · Notion not connected","로컬 저장됨 · Notion 미연결")
-      case "error"=>t("Automatic notes need attention","자동 노트 처리 오류")
-      case _=>t("Notes update when the session ends, a root problem passes, or daily questions/errors exceed three.","세션 종료·루트 문제 통과·하루 질문/오답 4건부터 노트가 자동 정리돼.")
+    if(status!=null){
+      val word=noteWord(model.note.status);val text=noteLabel(word);val hint=noteHint(model.note.status,model.note.error)
+      val label=status.querySelector(".coach-notes-label");if(label.textContent!=text)label.textContent=text
+      val dots=status.querySelector(".coach-progress-dots").asInstanceOf[dom.html.Element];dots.style.display=if(noteBusy(model.note.status))""else"none"
+      if(hint.isEmpty)status.removeAttribute("title")else if(status.getAttribute("title")!=hint)status.setAttribute("title",hint)
     }
-    if(status!=null)status.textContent=label+(if(model.note.error.nonEmpty)" · "+model.note.error else "")
-    Vector("note-read"->ReadNote(),"note-save"->SaveNote(),"note-retry"->RetryNotes(),"coach-finish"->FinishStudy()).foreach{(id,kind)=>
-      val b=dom.document.getElementById(id);if(b!=null)b.asInstanceOf[dom.html.Button].disabled = !enabled(model,kind)
-    }
-    val retry=dom.document.getElementById("note-retry");if(retry!=null)retry.asInstanceOf[dom.html.Element].style.display=if(Set("retrying","error","unconfigured").contains(model.note.status))""else"none"
-    val discard=dom.document.getElementById("note-discard");if(discard!=null)discard.asInstanceOf[dom.html.Button].disabled = !ready(model)||model.note.markdown==model.note.saved
-    val editor=dom.document.getElementById("note-draft")
-    if(editor!=null){val a=editor.asInstanceOf[dom.html.TextArea];if(a.value!=model.note.markdown)a.value=model.note.markdown;a.disabled = !ready(model)||model.note.saved.isEmpty}
-    val preview=dom.document.getElementById("note-preview");if(preview!=null && preview.getAttribute("data-source")!=model.note.markdown){preview.setAttribute("data-source",model.note.markdown);clear(preview);append(preview,Markdown.render(model.note.markdown))}
-    val pending=dom.document.getElementById("note-pending");if(pending!=null && pending.getAttribute("data-source")!=model.note.pending){pending.setAttribute("data-source",model.note.pending);clear(pending);append(pending,Markdown.render(model.note.pending))}
-    val pendingPanel=dom.document.getElementById("note-pending-panel");if(pendingPanel!=null)pendingPanel.asInstanceOf[dom.html.Element].style.display=if(model.note.pending.isEmpty)"none"else""
-    val link=dom.document.getElementById("note-notion");if(link!=null){val a=link.asInstanceOf[dom.html.Anchor];a.style.display=if(model.note.url.startsWith("https://"))""else"none";if(model.note.url.startsWith("https://"))a.href=model.note.url}
-    val path=dom.document.getElementById("note-path");if(path!=null)path.textContent=model.note.path
   }
   def renderNotes(): Unit={
-    val notes=el("section","coach-notes");append(notes,el("h2","",t("Automatic study notes","자동 학습 노트")))
-    val status=el("p","coach-status");status.id="note-status";status.setAttribute("role","status");append(notes,status)
-    val path=el("small");path.id="note-path";append(notes,path)
-    val preview=resizable(el("div").asInstanceOf[dom.html.Element],"note-preview");append(notes,preview)
-    val edit=el("details");edit.id="note-editor";if(noteEditorOpen)edit.setAttribute("open","");append(edit,el("summary","",t("Edit saved note (optional)","저장된 노트 수정 (선택)")))
-    append(edit,textArea("note-draft",t("Note Markdown","노트 Markdown"),model.note.markdown)(s=>dispatch(EditNote(s))))
-    val controls=el("div","coach-actions")
-    append(controls,action(t("Save corrections","수정 저장"),"note-save",enabled(model,SaveNote())){dispatch(Start(SaveNote(),""))},
-      action(t("Reload note","노트 다시 읽기"),"note-read",enabled(model,ReadNote())){dispatch(Start(ReadNote(),""))},
-      action(t("Discard edits","수정 취소"),"note-discard",false){if(dom.window.confirm(t("Discard unsaved note edits?","저장하지 않은 노트 수정을 버릴까?"))){dispatch(DiscardNote());observeNotes()}})
-    append(edit,controls);append(notes,edit)
-    val pending=el("details");pending.id="note-pending-panel";append(pending,el("summary","",t("Additional material · unverified","추가 학습 자료 · 검증 대기")))
-    val content=resizable(el("div").asInstanceOf[dom.html.Element],"note-pending");append(pending,content);append(notes,pending)
-    val actions=el("div","coach-actions")
-    append(actions,action(t("Finish study session","학습 세션 마치기"),"coach-finish",enabled(model,FinishStudy())){dispatch(Start(FinishStudy(),""))},
-      action(t("Retry automatic processing","자동 처리 재시도"),"note-retry",enabled(model,RetryNotes())){dispatch(Start(RetryNotes(),""))})
-    val link=el("a","",t("Open in Notion","Notion에서 열기")).asInstanceOf[dom.html.Anchor];link.id="note-notion";link.target="_blank";link.rel="noopener noreferrer";append(actions,link);append(notes,actions)
-    append(notes,el("small","",t("Saved records are organized automatically. New explanations stay separate until verified. Only the canonical Markdown is mirrored to Notion.","저장된 기록을 자동 정리해. 새 설명·예문은 검증 전까지 별도로 보관하고, 정식 Markdown만 Notion에 보내.")))
-    append(stage,notes)
+    val line=el("div","coach-notes-line");line.id="coach-notes"
+    val link=el("a","",t("Notes","노트")).asInstanceOf[dom.html.Anchor];link.id="note-notion";link.target="_blank";link.rel="noopener noreferrer";link.style.display="none"
+    val status=el("span","coach-notes-status");status.id="note-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite")
+    val dots=el("span","coach-progress-dots");dots.setAttribute("aria-hidden","true");dots.asInstanceOf[dom.html.Element].style.display="none";(0 until 3).foreach(_=>append(dots,el("i")))
+    append(status,dots,el("span","coach-notes-label"));append(line,link,status);append(stage,line)
   }
   def observeNotes(): Unit={
     if(token.isEmpty||observing)return
@@ -464,19 +441,12 @@ object CoachUI {
     val options=new dom.RequestInit{};options.signal=controller.signal
     dom.fetch("/api/coach/notes-status",options).toFuture.flatMap{r=>if(!r.ok)throw new Exception("Note status unavailable")else r.json().toFuture}.onComplete{result=>
       observing=false;dom.window.clearTimeout(timeout)
-      result match {case Success(raw)=>dispatch(ObservedNote(ticket,decodeNote(raw.asInstanceOf[js.Dynamic].note)));case Failure(_)=>()}
-    }
-  }
-  def endOnLeave(): Unit={
-    if(token.nonEmpty && sessionActive){
-      val options=new dom.RequestInit{};options.method=dom.HttpMethod.POST;options.headers=js.Dictionary("content-type"->"application/json","x-study-coach"->token);options.body="{}"
-      options.asInstanceOf[js.Dynamic].keepalive=true
-      dom.fetch("/api/coach/session-ended",options).toFuture.failed.foreach(_=>())
+      result match {case Success(raw)=>try dispatch(ObservedNote(ticket,decodeNote(raw.asInstanceOf[js.Dynamic])))catch{case _:Throwable=>()};case Failure(_)=>()}
     }
   }
   def mount(): Unit={
     dom.document.title="study · Coach";render();WorkUI.mount()
-    dom.window.addEventListener("pagehide",(_:dom.Event)=>{WorkUI.pause();endOnLeave()})
+    dom.window.addEventListener("pagehide",(_:dom.Event)=>WorkUI.pause())
     dom.window.addEventListener("beforeunload",(e:dom.BeforeUnloadEvent)=>if(Coach.unsaved(model)|| !ready(model)){e.preventDefault();e.returnValue=""})
     dom.fetch("/api/coach/problems").toFuture.flatMap(r=>r.json().toFuture).onComplete{
       case Success(raw)=>try{val data=raw.asInstanceOf[js.Dynamic];token=str(data.token);notionReady=bool(data.notionConfigured);paths=array(data.problems).map(str)
