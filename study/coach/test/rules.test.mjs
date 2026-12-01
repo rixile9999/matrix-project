@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseTests, replyRoute, publishesChild, acceptsAgent, lessonsAreDue, lessonsMayStart, noteEntry, progressListed, uploadIsDue, noteStatus, mergeIsDue, mergeIsWorthAsking } from '../rules.mjs';
+import { chooseTests, replyRoute, publishesChild, acceptsAgent, lessonsAreDue, lessonsMayStart, noteEntry, progressListed, uploadIsDue, noteStatus, mergeIsDue, mergeIsWorthAsking,
+  gradeVerdict, needsRun, reviewPlan, submitPlan, learningStanding, noteHome, exampleMayRun, acceptsMergeGroups, mergeKeeps } from '../rules.mjs';
 
-// The plain decisions of the server (coach/rules.mjs): one table per function, at the boundary where the result changes.
-// The rules that corrupt records or leak answers are proved instead (frontend/shared/Server.scala).
+// The plain decisions of the server (coach/rules.mjs): one table per function or family, at the boundary where the result changes.
 test('chooseTests: a proposal is never graded, two files need a key, one file is chosen', () => {
   const none = { scalaFile: false, pythonFile: false, keyScala: false, keyPython: false, proposal: false };
   const both = { ...none, scalaFile: true, pythonFile: true };
@@ -68,4 +68,88 @@ test('mergeIsDue: a non-empty goal fully met, lessons present, idle and past the
 });
 test('mergeIsWorthAsking: some section needs two items', () => {
   assert.deepEqual([mergeIsWorthAsking({ lessons: 1, errors: 1, terms: 1 }), mergeIsWorthAsking({ lessons: 2, errors: 0, terms: 0 }), mergeIsWorthAsking({ lessons: 0, errors: 0, terms: 2 })], [false, true, true]);
+});
+
+// ---- the decisions that decide what is written or shown ----
+test('gradeVerdict: a failed case, a short summary or a compile fault fail; a clean exit with a consistent summary passes; the rest is unavailable', () => {
+  const run = { exitZero: true, passLines: 0, failLines: 0, hasSummary: false, passed: '0', total: '0', isScala: true, errAnswer: false, errTests: false, verified: false };
+  const of = facts => ({ ...gradeVerdict({ ...run, ...facts }) });
+  const out = (verdict, passed, total, reason = '') => ({ verdict, passed, total, reason });
+  assert.deepEqual([
+    of({ passLines: 2, hasSummary: true, passed: '2', total: '2' }), of({ passLines: 1, failLines: 1 }), of({ passLines: 3, failLines: 1, hasSummary: true, passed: '3', total: '4' }),
+    of({}), of({ hasSummary: true, passed: '1', total: '2' }),
+    of({ exitZero: false, errAnswer: true }), of({ exitZero: false, errAnswer: true, isScala: false }),
+    of({ exitZero: false, errTests: true, verified: true }), of({ exitZero: false, errTests: true }),
+    of({ hasSummary: true, passed: '3', total: '2' }), of({ hasSummary: true, passed: '0', total: '0' }), of({ exitZero: false }),
+    of({ hasSummary: true, passed: '99999999999999999999', total: '99999999999999999999' }),
+  ], [
+    out('pass', 2, 2), out('fail', 1, 2), out('fail', 3, 4),
+    out('pass', null, null), out('fail', 1, 2),
+    out('fail', null, null), out('unavailable', null, null, 'no-results'),
+    out('fail', null, null), out('unavailable', null, null, 'no-results'),
+    out('unavailable', null, null, 'inconsistent'), out('unavailable', null, null, 'inconsistent'), out('unavailable', null, null, 'no-results'),
+    out('pass', 1e20, 1e20),
+  ]);
+  assert.throws(() => gradeVerdict({ ...run, passed: 'x' }), /not a count/);
+});
+test('reviewPlan and needsRun: an existing review is kept, a graded run is written once, an ungraded run writes nothing', () => {
+  const plan = (review, logged, hasTests, run) => ({ ...reviewPlan({ review, logged, hasTests, run }) });
+  const rows = [
+    ['none', false, true, 'pass', { writeReview: true, appendLog: true, show: 'outcome' }], ['none', true, true, 'fail', { writeReview: true, appendLog: false, show: 'outcome' }],
+    ['none', false, true, 'unavailable', { writeReview: false, appendLog: false, show: 'unavailable' }], ['none', false, true, 'not-run', { writeReview: false, appendLog: false, show: 'unavailable' }],
+    ['none', false, false, 'not-run', { writeReview: false, appendLog: false, show: 'nothing' }],
+    ['own', false, true, 'not-run', { writeReview: false, appendLog: true, show: 'existing' }], ['own', true, true, 'not-run', { writeReview: false, appendLog: false, show: 'existing' }],
+    ['own-other', false, true, 'not-run', { writeReview: false, appendLog: false, show: 'existing' }], ['foreign', false, true, 'fail', { writeReview: false, appendLog: false, show: 'existing' }],
+  ];
+  assert.deepEqual(rows.map(([review, logged, hasTests, run]) => plan(review, logged, hasTests, run)), rows.map(row => row[4]));
+  assert.deepEqual([needsRun('none', true), needsRun('none', false), needsRun('own', true), needsRun('own-other', true), needsRun('foreign', true)], [true, false, false, false, false]);
+  assert.throws(() => reviewPlan({ review: 'mine', logged: false, hasTests: true, run: 'pass' }), /unknown review state/);
+  assert.throws(() => reviewPlan({ review: 'none', logged: false, hasTests: true, run: 'passed' }), /unknown run outcome/);
+  assert.throws(() => needsRun('mine', true), /unknown review state/);
+});
+test('submitPlan: a request id with another body conflicts, a retry writes no file, a repeat records nothing, a change is written', () => {
+  const base = { sameId: false, sameBody: false, latestSame: false, unchanged: true, logged: false };
+  const plan = facts => ({ ...submitPlan({ ...base, ...facts }) });
+  const out = (conflict, writeFile, appendAnswered, repeated) => ({ conflict, writeFile, appendAnswered, repeated });
+  assert.deepEqual([
+    plan({}), plan({ logged: true }), plan({ latestSame: true }), plan({ latestSame: true, unchanged: false }),
+    plan({ sameId: true, sameBody: true }), plan({ sameId: true, sameBody: true, logged: true }), plan({ sameId: true }), plan({ sameId: true, latestSame: true, logged: true }),
+  ], [out(false, true, true, false), out(false, true, false, false), out(false, false, false, true), out(false, true, true, false),
+    out(false, false, true, false), out(false, false, false, false), out(true, false, false, false), out(true, false, false, false)]);
+});
+test('learningStanding: no goal stays, the first unmet criterion is next, a mastered goal is done, a child returns, a proposal stays', () => {
+  const at = (met, passed, child = false, proposal = false) => ({ ...learningStanding({ met, passed, child, proposal }) });
+  const out = (status, move, index = -1) => ({ status, move, index });
+  assert.deepEqual([
+    at([], true), at([true, false, false], true), at([false, true], true), at([true, true], true), at([true, true], false), at([false], false),
+    at([true, false], true, true), at([], true, true), at([true, false], true, false, true), at([true, true], true, true, true),
+  ], [out('', 'stay'), out('in_progress', 'advance', 1), out('in_progress', 'advance', 0), out('mastered', 'done'), out('mastered', 'stay'), out('in_progress', 'stay'),
+    out('in_progress', 'return'), out('', 'return'), out('in_progress', 'stay'), out('mastered', 'stay')]);
+});
+test('noteHome and exampleMayRun: executed and logged stay, an unsolved answer goes nowhere, only an executed passing example is canonical', () => {
+  const g = { kind: 'generated', unsolvedAnswer: false, code: true, screened: true, checked: 2, ran: true, compiled: true, held: 2 };
+  const t = { ...g, kind: 'taught', recorded: true };
+  const rows = [
+    [{ ...g, kind: 'executed', code: false }, 'canonical', false], [{ ...g, kind: 'logged', code: false }, 'canonical', false],
+    [g, 'canonical', true], [{ ...g, ran: false }, 'pending', true], [{ ...g, compiled: false }, 'pending', true], [{ ...g, held: 1 }, 'pending', true],
+    [{ ...g, screened: false }, 'pending', false], [{ ...g, code: false }, 'pending', false], [{ ...g, checked: 0, held: 0 }, 'pending', false],
+    [{ ...g, unsolvedAnswer: true }, 'nowhere', false],
+    [t, 'canonical', true], [{ ...t, held: 0 }, 'pending', true], [{ ...t, unsolvedAnswer: true }, 'nowhere', false], [{ ...t, recorded: false }, 'nowhere', false],
+  ];
+  assert.deepEqual(rows.map(([item]) => [noteHome(item), exampleMayRun(item)]), rows.map(([, home, may]) => [home, may]));
+  assert.throws(() => noteHome({ ...g, kind: 'draft' }), /unknown note item/);
+  assert.throws(() => exampleMayRun({ ...t, recorded: undefined }), /needs 'recorded'/);
+});
+test('merge rules: an accepted group takes its items, each rejection reason refuses, a keeper is left out of nothing', () => {
+  const accepts = (count, groups) => acceptsMergeGroups({ count, groups });
+  assert.deepEqual(accepts(3, [{ keep: 2, drops: [1] }, { keep: 3, drops: [2] }, { keep: 3, drops: [0] }, { keep: 3, drops: [1] }]), [true, false, false, false]);
+  const reasons = [
+    { keep: 1, drops: [] }, { keep: 0, drops: [2] }, { keep: 4, drops: [2] }, { keep: 1, drops: [4] }, { keep: 1, drops: [0] }, { keep: 1, drops: [1, 2] }, { keep: 1, drops: [2, 2] },
+  ];
+  assert.deepEqual(reasons.map(group => accepts(3, [group])[0]), reasons.map(() => false));
+  assert.deepEqual([accepts(3, [{ keep: 1, drops: [2, 3] }])[0], accepts(3, []).length], [true, 0]);
+  assert.deepEqual(accepts(4, [{ keep: 1, drops: [2] }, { keep: 3, drops: [2] }, { keep: 2, drops: [4] }, { keep: 3, drops: [4] }]), [true, false, false, true]);
+  const stand = { drop: true, keeper: false, keeperHere: true, keeperDropped: false };
+  assert.deepEqual(mergeKeeps([stand, { ...stand, keeperHere: false }, { ...stand, keeperDropped: true }, { ...stand, keeper: true }, { ...stand, drop: false }]), [false, true, true, true, true]);
+  assert.deepEqual(mergeKeeps([]), []);
 });

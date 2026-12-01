@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm, writeFile, copyFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { gradeVerdict } from './verified.mjs';
+import { gradeVerdict } from './rules.mjs';
 
 // Executes a problem's tests file against a submitted answer. Submitted code runs locally with the learner's own privileges:
 // the temporary directory, fixed argv and timeout bound the run, they are not a sandbox.
@@ -21,7 +21,7 @@ export function tidy(output, directory = '') {
   return text.length > GRADE_LIMIT ? text.slice(0, 2800) + '\n…\n' + text.slice(-1000) : text;
 }
 
-// Text becomes facts here (unverified); the verdict itself is the Stainless-verified rule in shared/Server.scala (coach/verified.mjs).
+// Text becomes facts here (unverified); the verdict itself is the `gradeVerdict` rule (rules.mjs).
 // Anything without evidence is `null` (not recorded): an append-only log can never correct a false fail.
 // `tests` is the tests file's name: a compile error reported inside it counts against the learner only for a `verified` problem,
 // whose tests compile against its reference answer, so the error comes from the submitted answer's interface (e.g. a wrong signature).

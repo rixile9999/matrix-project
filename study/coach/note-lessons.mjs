@@ -5,7 +5,7 @@ import { codeBlocks, definesAny, requiredNames, verifyExample } from './note-exa
 import { asCode, fenced, heading, inline, normalize } from './note-text.mjs';
 
 // Boundary for the lessons of a passed problem: it reads the problem's records into the coach request, checks the reply's shape, hands every
-// example to the verifier and writes the result as Markdown. Where an item goes is the verified `noteHome` rule (kind 'taught').
+// example to the verifier and writes the result as Markdown. Where an item goes is the `noteHome` rule (kind 'taught').
 // The lessons file is the record: `<field>/pNNN.lessons.md`, front matter, one `study-lessons` JSON block, then the same items rendered.
 export const PROVIDERS = ['codex', 'claude', 'qwen', 'agy'];
 const FIELD = /^[-a-zA-Z0-9_]+$/;

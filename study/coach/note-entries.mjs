@@ -2,8 +2,7 @@ import { join } from 'node:path';
 import { existsSync, lstatSync } from 'node:fs';
 import { definesAny, requiredNames } from './note-examples.mjs';
 import { dateOf, dayNumber, escapeMarkdown, inline, problemTitle } from './note-text.mjs';
-import { noteHome } from './verified.mjs';
-import { noteEntry, progressListed } from './rules.mjs';
+import { noteEntry, noteHome, progressListed } from './rules.mjs';
 
 // Boundary for the day's notes. A day's note holds three things: the lessons of a problem on the day they are written, one line per
 // problem still in progress when the day is over, and the compact memorisation lines. Which event adds which of them is the
@@ -71,7 +70,7 @@ export function createEntryBuilder({ root, safeRead, rows, lessonsBlock = () => 
 const OMITTED = '(생략 · 진행 중인 문제의 풀이 가능 코드 / omitted: answer to an unsolved problem)';
 
 // A pending draft made ready for the page: no title line, headings one level down, and no code that would be an unsolved answer.
-// Whether a block goes nowhere is asked of the verified rule; fences are the only structure read here.
+// Whether a block goes nowhere is asked of `noteHome`; fences are the only structure read here.
 export function prepareDraft(text, names = new Set()) {
   const out = [];
   let fence = '', block = [];

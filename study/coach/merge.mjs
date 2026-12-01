@@ -1,6 +1,6 @@
 // The merge of a field book: one coach call picks which items say the same thing, writes no text, and the server keeps the choice in
 // `<field>/NOTES.merge.md`. Facts and effects are here; which groups are accepted, which items are left out and when it is due are the
-// rules `acceptsMergeGroups` and `mergeKeeps` (verified) and `mergeIsDue` and `mergeIsWorthAsking` (plain, rules.mjs).
+// rules `acceptsMergeGroups`, `mergeKeeps`, `mergeIsDue` and `mergeIsWorthAsking` (rules.mjs).
 import { appendFileSync, existsSync, linkSync, lstatSync, unlinkSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -8,8 +8,7 @@ import { askCoach, checkMerge } from './index.mjs';
 import { MERGE_FILE, SECTIONS, bookItems, bookParts, composeBook, countLeftOut, isField, mergeFileText, readGoal, writeBook } from './book.mjs';
 import { PROVIDERS } from './note-lessons.mjs';
 import { isPass, lessonsPath, readRows, safeReader } from './lessons.mjs';
-import { acceptsMergeGroups } from './verified.mjs';
-import { mergeIsDue, mergeIsWorthAsking } from './rules.mjs';
+import { acceptsMergeGroups, mergeIsDue, mergeIsWorthAsking } from './rules.mjs';
 
 const fail = message => { throw new Error(message); };
 const LETTER = { lessons: 'L', errors: 'E', terms: 'T' }, SECTION = { L: 'lessons', E: 'errors', T: 'terms' };
@@ -44,7 +43,7 @@ export function offerOf(items) {
 // A name of the reply as {section, number}, or null.
 const refOf = text => { const match = /^([LET])(\d{1,4})$/.exec(String(text).trim().toUpperCase()); return match ? { section: SECTION[match[1]], number: Number(match[2]) } : null; };
 
-// Why a group was not accepted, for the person reading the command's output. The verdict itself is the verified rule; this only explains it.
+// Why a group was not accepted, for the person reading the command's output. The verdict itself is `acceptsMergeGroups`; this only explains it.
 function reasonOf({ keep, drops }, count, taken) {
   if (keep < 1 || keep > count) return 'the keeper names no item';
   if (!drops.length) return 'it drops nothing';
@@ -55,8 +54,8 @@ function reasonOf({ keep, drops }, count, taken) {
   return 'rejected';
 }
 
-// Judges the reply's groups. Each is turned into facts (numbers of the keeper's section; a number that names nothing there is 0) and the
-// verified rule decides, in reply order, per section.
+// Judges the reply's groups. Each is turned into facts (numbers of the keeper's section; a number that names nothing there is 0) and
+// `acceptsMergeGroups` decides, in reply order, per section.
 export function judgeGroups(merge, counts) {
   const facts = merge.map(group => {
     const keep = refOf(group.keep);

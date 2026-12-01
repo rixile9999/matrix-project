@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runTests } from './grade.mjs';
 import { screen, testsSource } from './subproblem.mjs';
-import { exampleMayRun, noteHome } from './verified.mjs';
+import { exampleMayRun, noteHome } from './rules.mjs';
 
 // Boundary for generated examples in the day's notes: it pulls code out of text, reads the result comments and runs the example.
-// Where the item goes is the verified `noteHome` rule (shared/Server.scala); nothing here decides that.
+// Where the item goes is the `noteHome` rule (rules.mjs); nothing here decides that.
 // Text screening is a hurdle, not a sandbox: an example runs locally with the learner's privileges, like generated sub-problems.
 export const MAX_CHECKS = 8;
 const FENCE_OPEN = /^\s{0,3}(`{3,})\s*([A-Za-z0-9_+#.-]*)\s*$/;
@@ -123,7 +123,7 @@ export function requiredNames(problemMarkdown) {
 }
 export const definesAny = (code, names) => [...names].some(name => new RegExp('\\b(?:def|val|var|class|object|trait|enum|type|given)\\s+' + name.replace(/[$]/g, '\\$') + '\\b').test(code));
 
-// Runs one example and returns where it goes. `facts` carries what the verified rule needs; it is run only if the rule lets it.
+// Runs one example and returns where it goes. `facts` carries what `noteHome` needs; it is run only if the rule lets it.
 // `kind: 'taught'` is a lesson, error or term of a passed problem: `unsolvedNames` are then the names the problem asks for (solved or not)
 // and `recorded` says an error's message occurs in a recorded executed output. `unavailable` is why a run that was meant to happen did not.
 export async function verifyExample(code, { unsolvedNames = new Set(), kind = 'generated', recorded = true, run, executables, signal, timeoutMs = 60_000 } = {}) {

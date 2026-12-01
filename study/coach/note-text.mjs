@@ -2,7 +2,7 @@
 // Text from records is escaped so it renders literally in a Markdown preview; sync-notion.mjs reads the same escapes back.
 export const dateOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-// Days as whole numbers (the verified rules compare them) and the date before a date.
+// Days as whole numbers (the rules compare them) and the date before a date.
 export const dayNumber = date => { const [y, m, d] = date.split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 86400000); };
 export const previousDay = date => new Date((dayNumber(date) - 1) * 86400000).toISOString().slice(0, 10);
 

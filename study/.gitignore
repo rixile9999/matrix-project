@@ -7,7 +7,6 @@
 frontend/.build/
 frontend/node_modules/
 drill/web/frontend.js
-coach/verified.mjs
 
 drill/web/vendor/
 

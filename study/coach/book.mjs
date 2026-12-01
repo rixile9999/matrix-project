@@ -3,7 +3,7 @@ import { existsSync, lstatSync, readFileSync, renameSync, unlinkSync, writeFileS
 import { join } from 'node:path';
 import { ERRORS, TERMS, errorText, lessonText, readLessonsFiles, termText } from './note-lessons.mjs';
 import { asCode, heading, inline, normalize, problemTitle } from './note-text.mjs';
-import { mergeKeeps } from './verified.mjs';
+import { mergeKeeps } from './rules.mjs';
 
 // The book of a field: `<field>/NOTES.md`, generated whole from every `*.lessons.md` of the folder. It holds only what a reader needs:
 // no problem ids, dates, times, verdicts, providers or help flags. Problems follow the goal's criteria, then the rest by id; an item that
@@ -56,7 +56,7 @@ export function bookItems({ goal = { title: '', order: [] }, files }) {
   return { ordered, items };
 }
 
-// What is left of a section's items under the stored groups. The decision is the verified `mergeKeeps`; this only reads the facts off the keys.
+// What is left of a section's items under the stored groups. The decision is `mergeKeeps` (rules.mjs); this only reads the facts off the keys.
 function surviving(section, entries, groups) {
   const mine = groups.filter(g => g.section === section);
   const keepers = new Set(mine.map(g => g.keep)), drops = new Map(), here = new Set(entries.map(e => e.key));

@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
-const files=['shared/Core.scala','shared/Tea.scala','shared/Coach.scala','shared/Server.scala','verification/ServerLaws.scala','verification/CoachLaws.scala','verification/project.scala','verification/Laws.scala','verification/TeaLaws.scala','stainless.conf'];
+const files=['shared/Core.scala','shared/Tea.scala','shared/Coach.scala','verification/CoachLaws.scala','verification/project.scala','verification/Laws.scala','verification/TeaLaws.scala','stainless.conf'];
 const source=Object.fromEntries(files.map(p=>[p,readFileSync(join(root,p),'utf8')]));
 const mutants=[
   {name:'working-clock-frozen',file:'shared/Coach.scala',edits:[['case Working()=>c.copy(work=c.work+delta,last=next)','case Working()=>c.copy(last=next)']]},
@@ -29,24 +29,6 @@ const mutants=[
   {name:'wrong-correction-target',edits:[['Correct(before.serial,true))','Correct(before.serial+1,true))']]},
   {name:'changed-retry-payload',edits:[['case data: SaveData => data','case data: SaveData => data.copy(ended=data.ended+1)']]},
   {name:'duplicate-save-effect',edits:[['if(next==r.state)idle(m)','if(false)idle(m)']]},
-  // Server decision rules (shared/Server.scala): each is one plausible slip that the matching law in ServerLaws.scala must refute.
-  {name:'verdict-fail-without-evidence',file:'shared/Server.scala',edits:[['def shortSummary(f: Facts): Boolean = f.hasSummary && f.passed<f.total','def shortSummary(f: Facts): Boolean = f.hasSummary && f.passed<=f.total']]},
-  {name:'verdict-python-fails-on-compile-facts',file:'shared/Server.scala',edits:[['f.isScala && !f.exitZero && (f.errAnswer','!f.exitZero && (f.errAnswer']]},
-  {name:'verdict-hides-failed-case',file:'shared/Server.scala',edits:[['def failedCase(f: Facts): Boolean = f.failLines>0','def failedCase(f: Facts): Boolean = f.failLines>1']]},
-  {name:'verdict-passes-excess-summary',file:'shared/Server.scala',edits:[['(f.passed==f.total && f.total>0)','(f.passed>=f.total && f.total>0)']]},
-  {name:'record-overwrites-foreign-review',file:'shared/Server.scala',edits:[['if(review!=NoReview())Record(false','if(review!=NoReview() && review!=Foreign())Record(false']]},
-  {name:'record-logs-twice',file:'shared/Server.scala',edits:[['else if(graded(run))Record(true,!logged,ShowOutcome())','else if(graded(run))Record(true,true,ShowOutcome())']]},
-  {name:'record-writes-unavailable',file:'shared/Server.scala',edits:[['else Record(false,false,ShowUnavailable())','else Record(true,false,ShowUnavailable())']]},
-  {name:'record-logs-unrecognised-review',file:'shared/Server.scala',edits:[['review==OwnVerdict() && !logged','review!=Foreign() && !logged']]},
-  {name:'submit-writes-on-repeat',file:'shared/Server.scala',edits:[['Proceed(false,false,true)','Proceed(true,false,true)']]},
-  {name:'submit-retry-logs-again',file:'shared/Server.scala',edits:[['if(f.sameBody)Proceed(false,!f.logged,false)','if(f.sameBody)Proceed(false,true,false)']]},
-  {name:'submit-conflict-overwrites',file:'shared/Server.scala',edits:[['else Conflict())','else Proceed(true,false,false))']]},
-  {name:'goal-met-by-any-one-criterion',file:'shared/Server.scala',edits:[['case Item(m,t)=>m && allMet(t)','case Item(m,t)=>m || allMet(t)']]},
-  {name:'goal-next-is-not-the-first-unmet',file:'shared/Server.scala',edits:[['if(m)1+firstUnmet(t) else BigInt(0)','if(m)BigInt(0) else 1+firstUnmet(t)']]},
-  {name:'next-moves-without-an-executed-pass',file:'shared/Server.scala',edits:[['if(proposal || !passed)Stay()','if(proposal)Stay()']]},
-  {name:'next-moves-a-proposal',file:'shared/Server.scala',edits:[['if(proposal || !passed)Stay()','if(!passed)Stay()']]},
-  {name:'next-passed-child-does-not-return',file:'shared/Server.scala',edits:[['else if(child)Return()','else if(false)Return()']]},
-  {name:'next-done-without-a-goal',file:'shared/Server.scala',edits:[['case NoGoal()=>Stay()','case NoGoal()=>Done()']]},
   // How the screen carries the model and effort choice of a coach request (Coach.Agent).
   {name:'agent-changes-while-a-request-is-waiting',file:'shared/Coach.scala',edits:[['case Agent(name,model,effort) if ready(m) && (','case Agent(name,model,effort) if (']]},
   {name:'agent-accepts-an-unknown-provider-name',file:'shared/Coach.scala',edits:[['case Agent(name,model,effort) if ready(m) && (name=="codex" || name=="claude" || name=="qwen" || name=="agy")=>','case Agent(name,model,effort) if ready(m)=>']]},
@@ -65,47 +47,6 @@ const mutants=[
   {name:'request-starts-with-a-stage',file:'shared/Coach.scala',edits:[['Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,"")','Waiting(m.serial+1,k,f,m.provider,m.model,m.effort,target,"coach")']]},
   {name:'stage-hidden-by-the-first-step',file:'shared/Coach.scala',edits:[['def shownStage(w: Waiting): String = if(w.stage!="")w.stage else firstStage(w.kind)','def shownStage(w: Waiting): String = firstStage(w.kind)']]},
   {name:'submit-begins-at-the-coach',file:'shared/Coach.scala',edits:[['case Submit() | Save()=>"saving"','case Save()=>"saving"\n    case Submit()=>"coach"']]},
-  // Where an item of the day's notes goes (Server.place): executed records and logged facts stay, generated material needs an execution.
-  {name:'note-executed-record-leaves-the-canonical-note',file:'shared/Server.scala',edits:[['case Executed()=>Canonical()','case Executed()=>Pending()']]},
-  {name:'note-logged-fact-leaves-the-canonical-note',file:'shared/Server.scala',edits:[['case Logged()=>Canonical()','case Logged()=>Pending()']]},
-  {name:'note-publishes-an-unsolved-answer',file:'shared/Server.scala',edits:[['if(g.unsolvedAnswer)Nowhere() else','if(false)Nowhere() else']]},
-  {name:'note-runs-an-unsolved-answer',file:'shared/Server.scala',edits:[['g.checked>0 && !g.unsolvedAnswer','g.checked>0']]},
-  {name:'note-runs-unscreened-text',file:'shared/Server.scala',edits:[['g.code && g.screened && g.checked>0','g.code && g.checked>0']]},
-  {name:'note-runs-prose',file:'shared/Server.scala',edits:[['g.code && g.screened && g.checked>0','g.screened && g.checked>0']]},
-  {name:'note-promotes-an-unexecuted-example',file:'shared/Server.scala',edits:[['mayRun(g) && g.ran && g.compiled','mayRun(g) && g.compiled']]},
-  {name:'note-promotes-an-uncompiled-example',file:'shared/Server.scala',edits:[['mayRun(g) && g.ran && g.compiled','mayRun(g) && g.ran']]},
-  {name:'note-promotes-a-failed-check',file:'shared/Server.scala',edits:[['g.compiled && g.held==g.checked','g.compiled && g.held>0']]},
-  {name:'note-promotes-an-unchecked-example',file:'shared/Server.scala',edits:[['g.checked>0 &&','g.checked>=0 &&']]},
-  {name:'note-withholds-a-verified-example',file:'shared/Server.scala',edits:[['else if(verified(g))Canonical() else Pending()','else Pending()']]},
-  {name:'note-loses-unverified-material',file:'shared/Server.scala',edits:[['verified(g))Canonical() else Pending()\n','verified(g))Canonical() else Nowhere()\n']]},
-  // What a coach wrote from a passed problem (Server.place for Taught).
-  {name:'taught-keeps-a-required-name',file:'shared/Server.scala',edits:[['case t: Taught=>if(t.example.unsolvedAnswer)Nowhere() else','case t: Taught=>if(false)Nowhere() else']]},
-  {name:'taught-keeps-an-unrecorded-error',file:'shared/Server.scala',edits:[['else if(!t.recorded)Nowhere() else','else if(false)Nowhere() else']]},
-  {name:'taught-unverified-is-kept',file:'shared/Server.scala',edits:[['else if(verified(t.example))Canonical() else Pending()','else Canonical()']]},
-  {name:'taught-withholds-a-verified-item',file:'shared/Server.scala',edits:[['else if(verified(t.example))Canonical() else Pending()','else Pending()']]},
-  {name:'taught-loses-unverified-material',file:'shared/Server.scala',edits:[['verified(t.example))Canonical() else Pending()','verified(t.example))Canonical() else Nowhere()']]},
-  {name:'taught-runs-an-unrecorded-item',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','mayRun(t.example)']]},
-  {name:'taught-runs-unscreened-text',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','t.recorded && t.example.code && t.example.checked>0 && !t.example.unsolvedAnswer']]},
-  {name:'taught-runs-a-required-name',file:'shared/Server.scala',edits:[['t.recorded && mayRun(t.example)','t.recorded && t.example.code && t.example.screened && t.example.checked>0']]},
-  // Merging the items of a field book that state the same rule: which groups the coach proposed are accepted (Server.groupOk, accepted) and which items
-  // are left out (Server.leftOut, keeps).
-  {name:'merge-accepts-a-keeper-outside-the-book',file:'shared/Server.scala',edits:[['keep>=1 && keep<=count && within','keep>=1 && within']]},
-  {name:'merge-accepts-a-drop-outside-the-book',file:'shared/Server.scala',edits:[['keep<=count && within(drops,count) && !has(drops,keep)','keep<=count && !has(drops,keep)']]},
-  {name:'merge-accepts-a-keeper-among-its-drops',file:'shared/Server.scala',edits:[['within(drops,count) && !has(drops,keep) && !repeats(drops)','within(drops,count) && !repeats(drops)']]},
-  {name:'merge-accepts-a-repeated-drop',file:'shared/Server.scala',edits:[['!has(drops,keep) && !repeats(drops) && !has(used,keep)','!has(drops,keep) && !has(used,keep)']]},
-  {name:'merge-accepts-a-taken-keeper',file:'shared/Server.scala',edits:[['!repeats(drops) && !has(used,keep) && !meets(drops,used)','!repeats(drops) && !meets(drops,used)']]},
-  {name:'merge-accepts-a-taken-drop',file:'shared/Server.scala',edits:[['!has(used,keep) && !meets(drops,used)','!has(used,keep)']]},
-  {name:'merge-accepts-a-group-without-a-drop',file:'shared/Server.scala',edits:[['drops!=NoIds() && keep>=1','keep>=1']]},
-  {name:'merge-rejected-group-takes-its-items',file:'shared/Server.scala',edits:[['if(groupOk(count,used,keep,drops))Id(keep,join(drops,used)) else used','Id(keep,join(drops,used))']]},
-  {name:'merge-accepted-group-forgets-its-drops',file:'shared/Server.scala',edits:[['if(groupOk(count,used,keep,drops))Id(keep,join(drops,used))','if(groupOk(count,used,keep,drops))Id(keep,used)']]},
-  {name:'merge-accepted-group-forgets-its-keeper',file:'shared/Server.scala',edits:[['if(groupOk(count,used,keep,drops))Id(keep,join(drops,used))','if(groupOk(count,used,keep,drops))join(drops,used)']]},
-  {name:'merge-leaves-out-an-item-without-its-keeper',file:'shared/Server.scala',edits:[['def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped','def leftOut(s: Stand): Boolean = s.drop && !s.keeper && !s.keeperDropped']]},
-  {name:'merge-leaves-out-an-item-whose-keeper-is-dropped',file:'shared/Server.scala',edits:[['def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped','def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere']]},
-  {name:'merge-leaves-out-a-keeper',file:'shared/Server.scala',edits:[['def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped','def leftOut(s: Stand): Boolean = s.drop && s.keeperHere && !s.keeperDropped']]},
-  {name:'merge-leaves-out-an-item-outside-every-group',file:'shared/Server.scala',edits:[['def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped','def leftOut(s: Stand): Boolean = !s.keeper && s.keeperHere && !s.keeperDropped']]},
-  {name:'merge-never-leaves-out',file:'shared/Server.scala',edits:[['def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped','def leftOut(s: Stand): Boolean = s.drop && !s.keeper && s.keeperHere && !s.keeperDropped && !s.drop']]},
-  {name:'merge-section-gains-an-item',file:'shared/Server.scala',edits:[['def keeps(s: Shelf): Flags = s match {\n    case NoStands()=>NoFlags()','def keeps(s: Shelf): Flags = s match {\n    case NoStands()=>Flag(true,NoFlags())']]},
-  {name:'merge-changes-a-section-without-groups',file:'shared/Server.scala',edits:[['Flag(!leftOut(h),keeps(t))','Flag(!leftOut(h) && t!=NoStands(),keeps(t))']]},
 ];
 // A mutant was rejected because some condition failed. That condition belongs to a definition that reads the mutated one, and it is
 // built only from the definitions that one reads in turn. So a recorded rejection stays valid until one of those definitions, the
@@ -113,8 +54,7 @@ const mutants=[
 // side, each in its own temporary copy.
 const groups={
  'shared/Tea.scala':['shared/Core.scala','shared/Tea.scala','verification/Laws.scala','verification/TeaLaws.scala'],
- 'shared/Coach.scala':['shared/Coach.scala','verification/CoachLaws.scala'],
- 'shared/Server.scala':['shared/Server.scala','verification/ServerLaws.scala']
+ 'shared/Coach.scala':['shared/Coach.scala','verification/CoachLaws.scala']
 };
 const common=['verification/project.scala','stainless.conf'];
 const sha=text=>createHash('sha256').update(text).digest('hex');
@@ -198,7 +138,7 @@ let previous=[];
 try{previous=JSON.parse(readFileSync(recordPath,'utf8')).results??[];}catch{}
 const kept=new Map(all?[]:previous.filter(r=>r.key&&r.invalid>0).map(r=>[r.name+'\0'+r.key,r]));
 const CACHE='verification/.stainless-cache';
-const sources=['verification/project.scala','shared/Core.scala','shared/Tea.scala','shared/Coach.scala','shared/Server.scala','verification/CoachLaws.scala','verification/ServerLaws.scala','verification/Laws.scala','verification/TeaLaws.scala'];
+const sources=['verification/project.scala','shared/Core.scala','shared/Tea.scala','shared/Coach.scala','verification/CoachLaws.scala','verification/Laws.scala','verification/TeaLaws.scala'];
 const check=mutant=>new Promise(done=>{
  const dir=mkdtempSync(join(tmpdir(),'study-tea-proof-'));
  for(const p of files){mkdirSync(dirname(join(dir,p)),{recursive:true});writeFileSync(join(dir,p),p===mutant.target?mutant.changed:source[p]);}

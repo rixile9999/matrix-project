@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { learningStanding } from './verified.mjs';
+import { learningStanding } from './rules.mjs';
 
 // A goal is `<field>/GOAL.md`: free Markdown plus one `study-goal` JSON block that binds each criterion to a root problem with tests.
 // A criterion is met exactly when the log holds a passing executed run of that problem. Here the file and the log become facts;
-// the status and the next step are the verified `learningStanding` rule. A broken GOAL.md is an author error and fails loudly.
+// the status and the next step are the `learningStanding` rule (rules.mjs). A broken GOAL.md is an author error and fails loudly.
 const fail = message => { throw Object.assign(new Error(message), { status: 409 }); };
 export const isPass = e => e?.event === 'reviewed' && e.judge === 'tests' && e.verdict === 'pass';
 

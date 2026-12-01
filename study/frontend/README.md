@@ -28,8 +28,7 @@ flowchart LR
 | `browser/Main.scala` | JSON 입력 검사, DOM 표시, 효과 실행. `dispatch`만 update의 결과를 설치 / boundary adapter; only dispatch installs update results |
 | `browser/CoachRules.scala` | 화면이 쓰는 일반 순수 함수(노트 링크·상태 단어, 모델 변경 뒤 강도, 막힘 분류). 증명 없음, 브라우저 검사로 확인 / plain pure screen decisions (note link and word, effort after a model change, stuck routing); not proved, covered by browser checks |
 | `verification/Laws.scala`, `TeaLaws.scala` | 실제 코어·앱의 보존 법칙 / universal laws over actual runtime source |
-| `shared/Server.scala`, `verification/ServerLaws.scala` | 서버의 판정·기록·제출 계획·목표·노트 행선지·책 합치기 규칙과 법칙(한 줄 조건은 `../coach/rules.mjs`) / the server's verdict, record, submit, goal, note-home and book-merge rules and their laws (one-line conditions are plain functions in `../coach/rules.mjs`) |
-| `server/Exports.scala` | 검증된 규칙을 JS에 내보내는 얇은 파사드(판단 없음). 산출물 `../coach/verified.mjs` / thin JS facade over the proved rules, no decisions; output `../coach/verified.mjs` |
+| `../coach/rules.mjs` | 서버의 결정(판정·기록·제출·목표·노트 행선지·책 합치기)은 증명 없이 일반 순수 함수와 표 테스트 / the server's decisions are plain pure functions with table tests, not proved |
 
 `update: (Model, Msg, time) → Transition(Model, Effect)`와 `present: Model → View`는 순수 함수다. 작업은 한 이벤트당 최대 하나의 Effect 값으로 반환한다. 타이머는 View의 절대 마감 시각을 구독하고 Msg로 돌아온다. 시간·난수는 경계에서 입력한다.
 
@@ -44,15 +43,15 @@ Requires Node.js 26, Java 21 and the Coursier `scala` CLI. Install FSRS dependen
 ```sh
 pnpm -C frontend install --frozen-lockfile
 node drill.mjs                         # http://127.0.0.1:4610
-node frontend/build.mjs                # Stainless → Scala.js (browser + ../coach/verified.mjs), -Werror
+node frontend/build.mjs                # Stainless → Scala.js (browser), -Werror
 node frontend/verification/mutations.mjs # broken copies must yield counterexamples; parallel, reruns only what changed (--all, --jobs N)
 pnpm -C frontend test                  # real Chrome boundary integration
 node --test drill/test/                # unverified Node logic and boundaries
 ```
 
-`coach/verified.mjs`는 생성물(git 무시)이며 `node --test coach/test/`·코치 서버가 읽으므로 먼저 빌드한다. `drill.mjs`는 빌드 뒤에 코치 모듈을 불러온다. 시작 시 소스·산출물 해시가 바뀌면 다시 검증·빌드한다. invalid·unknown·컴파일 오류가 있으면 새 산출물을 발행하지 않는다. `stainless.conf`는 조건별 검증 시간을 제한하며 시간 초과도 통과로 취급하지 않는다.
+코치 서버의 결정 규칙은 `../coach/rules.mjs`의 일반 함수라 `node --test coach/test/`에 빌드가 필요 없다. `drill.mjs`는 시작할 때 브라우저 산출물만 확인한다. 시작 시 소스·산출물 해시가 바뀌면 다시 검증·빌드한다. invalid·unknown·컴파일 오류가 있으면 새 산출물을 발행하지 않는다. `stainless.conf`는 조건별 검증 시간을 제한하며 시간 초과도 통과로 취급하지 않는다.
 
-`coach/verified.mjs` is generated (git-ignored) and read by `node --test coach/test/` and the coach server, so build first; `drill.mjs` imports the coach module only after the build. Startup verifies and rebuilds changed source/artifact hashes. Invalid or unknown conditions and compiler errors block publication. Per-condition timeout is not treated as success.
+The coach server's decision rules are plain functions in `../coach/rules.mjs`, so `node --test coach/test/` needs no build; `drill.mjs` checks only the browser artifact at start. Startup verifies and rebuilds changed source/artifact hashes. Invalid or unknown conditions and compiler errors block publication. Per-condition timeout is not treated as success.
 
 ## 정적 보장 / Static guarantees
 
@@ -63,7 +62,6 @@ node --test drill/test/                # unverified Node logic and boundaries
 - 저장 중 중복 저장 요청 차단, 재시도 데이터 고정 / no concurrent save effect, frozen retry payload.
 - 언어 변경은 학습 상태·초안·타이머 기준을 보존 / language changes preserve the session, draft and timing origin.
 - 빈 선택에서 시작 불가, 제출·넘기기·수정·저장 버튼의 활성 조건 / start and session control eligibility.
-- 서버 규칙(`Server.scala`): 실패는 근거(FAIL 줄·짧은 요약·컴파일 오류)가 있을 때만, 통과는 종료 0·FAIL 없음·일관된 요약일 때만 / fail only on evidence, pass only on a clean exit and a consistent summary.
 - 남의 리뷰 파일은 쓰거나 다시 채점하지 않고, 판정 못 한 실행은 아무것도 쓰지 않으며, `reviewed` 줄은 답마다 한 번 / a foreign review is never written, an unavailable run writes nothing, one `reviewed` line per answer.
 - 새 제출만 파일을 쓰고(반복·같은 ID 재시도는 쓰지 않음), `answered`는 한 번만 / only a new submission writes a file; `answered` at most once.
 - 모호한 테스트 파일은 채점 안 함, 제안 문제는 채점 안 함, 사실 응답은 하위 문제가 없을 때만 / ambiguous tests and proposals are not graded; a fact reply only when there is no subproblem.
@@ -77,9 +75,9 @@ See [VERIFICATION.md](VERIFICATION.md) for contract excerpts and retained tests,
 
 ## 경계 / Trust boundary
 
-DOM·입력기·JSON·HTTP·파일·외부 채점·기존 JS FSRS는 증명 밖이다. 서버는 텍스트 해석(`PASS`/`FAIL`·`k/n`·`[error]`·머리말)·파일·프로세스·HTTP만 JS로 남기고, 그 사실(불리언·정수)을 받아 결정하는 규칙은 `Server.scala`에서 증명한다. 실제 Chrome 통합 검사 4개를 유지하며 임시 기록만 쓴다. 미검증 Node 함수의 유닛테스트도 유지한다. 순수 코어·뷰·효과 규칙의 중복 예제 테스트는 추가하지 않는다.
+DOM·입력기·JSON·HTTP·파일·외부 채점·기존 JS FSRS는 증명 밖이다. 서버는 텍스트 해석(`PASS`/`FAIL`·`k/n`·`[error]`·머리말)·파일·프로세스·HTTP만 JS로 남기고, 그 사실(불리언·정수)을 받아 결정하는 규칙은 `../coach/rules.mjs`의 순수 함수이고 표 테스트로 확인하며 증명하지 않는다. 실제 Chrome 통합 검사 4개를 유지하며 임시 기록만 쓴다. 미검증 Node 함수의 유닛테스트도 유지한다. 순수 코어·뷰·효과 규칙의 중복 예제 테스트는 추가하지 않는다.
 
-DOM, input methods, JSON, HTTP, files, external grading and existing JS FSRS are outside the proof. On the server only text parsing (`PASS`/`FAIL`, `k/n`, `[error]`, front matter), files, processes and HTTP stay in JS; the rules that decide from those facts (booleans and integers) are proved in `Server.scala`. Four real-browser integration checks use temporary records. Unverified Node unit tests remain; proved pure core/view/effect rules do not get duplicate example tests.
+DOM, input methods, JSON, HTTP, files, external grading and existing JS FSRS are outside the proof. On the server only text parsing (`PASS`/`FAIL`, `k/n`, `[error]`, front matter), files, processes and HTTP stay in JS; the rules that decide from those facts (booleans and integers) are plain functions in `../coach/rules.mjs` checked by table tests, not proved. Four real-browser integration checks use temporary records. Unverified Node unit tests remain; proved pure core/view/effect rules do not get duplicate example tests.
 
 Stainless·솔버·Scala/Scala.js 컴파일러·런타임은 신뢰 대상이다. 검증용과 브라우저용 컴파일러는 별도로 고정하며 JS 변환 자체를 증명한 것은 아니다. 카드 선택의 모든 교육적 성질·사용성·전원 장애 복구·FSRS 수치 정확성·채점 정확성도 보장하지 않는다.
 
@@ -93,9 +91,9 @@ Stainless, its solver, compilers and runtimes are trusted. Verification and brow
 
 `/learn` uses a separate pure TEA state (`Coach.scala`) and browser interpreter (`CoachUI.scala`). It supports provider, model and effort selection (the catalogue comes from the server; a recommended pair is marked and the choice is kept per provider in `localStorage`), chat, verified smaller problems, parent restoration, answer submission and archived examples. Draft-save/attachment buttons are removed; Tab/Shift+Tab indent/outdent answers. Coach laws verify that the chosen agent travels with every request and cannot change mid-request, stale-response rejection, duplicate-request suppression, parent restoration and separation of chat from submission. CLI/file/browser wiring remains integration-tested.
 
-전체 공유 Scala 검증은 915/915 valid, invalid·unknown 0. Chrome 검사는 암기 4개와 코치·노트·작성 이력·제출 피드백·채점 표시·다음 단계 8개다. 제출 뒤 서버가 준 `verdict`·`grade`를 답안 옆에 한 단어와 출력으로 보여 주며, 피드백·채팅은 이를 지우지 않는다. 같은 문제를 가리키는 “모르겠어” 응답(문법 예제)은 하위 문제로 내려가지 않는다. 문제를 열기 전에는 복습할 카드·노트를 알린다(강제 아님). [연결·저장 범위](../coach/README.md)를 참고한다. 생성 문제의 교육적 정확성은 증명하지 않는다. 기존 미검증 제안(`.proposal.md`)은 답안을 별도 파일로 제출할 수 있으며 검증·채점 여부는 바뀌지 않는다. 새 하위 문제는 실행 검증을 통과해야만 정식 문제로 게시된다.
+전체 공유 Scala 검증은 659/659 valid, invalid·unknown 0. Chrome 검사는 암기 4개와 코치·노트·작성 이력·제출 피드백·채점 표시·다음 단계 8개다. 제출 뒤 서버가 준 `verdict`·`grade`를 답안 옆에 한 단어와 출력으로 보여 주며, 피드백·채팅은 이를 지우지 않는다. 같은 문제를 가리키는 “모르겠어” 응답(문법 예제)은 하위 문제로 내려가지 않는다. 문제를 열기 전에는 복습할 카드·노트를 알린다(강제 아님). [연결·저장 범위](../coach/README.md)를 참고한다. 생성 문제의 교육적 정확성은 증명하지 않는다. 기존 미검증 제안(`.proposal.md`)은 답안을 별도 파일로 제출할 수 있으며 검증·채점 여부는 바뀌지 않는다. 새 하위 문제는 실행 검증을 통과해야만 정식 문제로 게시된다.
 
-All shared Scala: 915/915 valid, zero invalid/unknown. Chrome coverage: four recall checks and eight coach/note/work-history/submission/grading/next-step integration checks. After a submit the server's `verdict` and `grade` show beside the answer as one word plus the output; feedback and chat never erase them. An "I don't know" reply for the same problem (a syntax example) is not a descent into a child. Before a problem is open, due cards and notes are nudged, never enforced. See [adapter and persistence boundaries](../coach/README.md). Generated problem quality is not proved. Existing unverified proposals (`.proposal.md`) accept separate answer files without implying verification or grading; a new smaller problem becomes a regular problem only after execution-based verification.
+All shared Scala: 659/659 valid, zero invalid/unknown. Chrome coverage: four recall checks and eight coach/note/work-history/submission/grading/next-step integration checks. After a submit the server's `verdict` and `grade` show beside the answer as one word plus the output; feedback and chat never erase them. An "I don't know" reply for the same problem (a syntax example) is not a descent into a child. Before a problem is open, due cards and notes are nudged, never enforced. See [adapter and persistence boundaries](../coach/README.md). Generated problem quality is not proved. Existing unverified proposals (`.proposal.md`) accept separate answer files without implying verification or grading; a new smaller problem becomes a regular problem only after execution-based verification.
 
 ## Markdown·학습 노트 / Markdown and study notes
 
@@ -111,9 +109,9 @@ Drag the outer right edge to resize the page, or use “Full width” in the hea
 
 Full conversations remain in `.chat.md`. The coach box shows only the last reply for the current problem. Drag its bottom-right corner to resize; problem, answer and question boxes also resize in both directions. On desktop, drag the column separator or focus it and use the arrow keys to adjust the answer/coach split. Dimensions and the split survive reply updates and language changes within the page. Chrome checks cover extraction, rendering and actual drag resizing.
 
-노트는 서버가 저장된 학습 기록에서 스스로 쓰고 Notion에 올린다. 버튼은 없다. 화면에는 한 줄만 있다. `노트` 링크(열린 문제 분야의 책, 없으면 오늘 노트 페이지, `https://`만)와 상태 한 단어(정리 중·올리는 중·다시 시도 중·Notion 연결 안 됨·노트 오류. 오류 문구는 툴팁). 2초마다 `GET /api/coach/notes-status`를 읽고, 실패한 읽기는 화면을 바꾸지 않는다. `ObservedNote`는 현재 요청 번호의 관측만 받아들이며 문제·부모 프레임·진행 중 요청을 바꾸지 않는다(Stainless 증명). 링크 선택(`noteLink`)과 상태 단어(`noteWord`·`noteBusy`·`noteHint`)도 증명한 순수 규칙이다. `https://` 검사와 필드 이름 추출은 경계에서 한다. 자동 생성기의 사실성·파일 I/O·Notion 전송은 형식검증 대상이 아니다. 통과한 문제의 교훈은 `<분야>/pNNN.lessons.md`, 분야의 책은 생성되는 `NOTES.md`에 모이며 행선지·한 번만 쓰기·하루 노트의 항목은 증명한 규칙(`Server.place`의 `Taught`, `lessonsDue`, `entryFor`)이 정한다.
+노트는 서버가 저장된 학습 기록에서 스스로 쓰고 Notion에 올린다. 버튼은 없다. 화면에는 한 줄만 있다. `노트` 링크(열린 문제 분야의 책, 없으면 오늘 노트 페이지, `https://`만)와 상태 한 단어(정리 중·올리는 중·다시 시도 중·Notion 연결 안 됨·노트 오류. 오류 문구는 툴팁). 2초마다 `GET /api/coach/notes-status`를 읽고, 실패한 읽기는 화면을 바꾸지 않는다. `ObservedNote`는 현재 요청 번호의 관측만 받아들이며 문제·부모 프레임·진행 중 요청을 바꾸지 않는다(Stainless 증명). 링크 선택(`noteLink`)과 상태 단어(`noteWord`·`noteBusy`·`noteHint`)는 `browser/CoachRules.scala`의 일반 순수 함수이며 Chrome 검사가 확인한다. `https://` 검사와 필드 이름 추출은 경계에서 한다. 자동 생성기의 사실성·파일 I/O·Notion 전송은 형식검증 대상이 아니다. 통과한 문제의 교훈은 `<분야>/pNNN.lessons.md`, 분야의 책은 생성되는 `NOTES.md`에 모이며 행선지·한 번만 쓰기·하루 노트의 항목은 일반 순수 함수(`../coach/rules.mjs`의 `noteHome`, `lessonsAreDue`, `noteEntry`)가 정한다.
 
-The server writes notes from saved learning events and uploads them to Notion by itself; the page has no note buttons. It shows one line: a `Notes` link (the book of the open problem's field, else today's page; `https://` only) and one status word (Writing, Uploading, Retrying, Notion not connected, Notes error; the server's error text goes to the tooltip). The page polls `GET /api/coach/notes-status` every 2 s; a failed poll changes nothing. `ObservedNote` is accepted only for the current serial and never changes the frame, the parents or the pending request (proved). The link choice (`noteLink`) and the status word (`noteWord`, `noteBusy`, `noteHint`) are proved pure rules; the `https://` check and the field name are extracted at the boundary. Where a note item goes (canonical, pending section or nowhere) is the proved `Server.place` rule: coach-written lessons, errors and terms reach `<field>/pNNN.lessons.md` only once executed with every checked result held, and only if they define no name the problem asks for and (for an error) quote a recorded output; `Server.lessonsDue` writes a problem's lessons once, and `Server.entryFor` keeps submissions, verdicts, questions and examples out of the day's note. Generator correctness, filesystem I/O and Notion transport remain unverified boundaries. Test: `test/notes.test.mjs` (the status endpoint is stubbed with `page.route`).
+The server writes notes from saved learning events and uploads them to Notion by itself; the page has no note buttons. It shows one line: a `Notes` link (the book of the open problem's field, else today's page; `https://` only) and one status word (Writing, Uploading, Retrying, Notion not connected, Notes error; the server's error text goes to the tooltip). The page polls `GET /api/coach/notes-status` every 2 s; a failed poll changes nothing. `ObservedNote` is accepted only for the current serial and never changes the frame, the parents or the pending request (proved). The link choice (`noteLink`) and the status word (`noteWord`, `noteBusy`, `noteHint`) are plain pure functions in `browser/CoachRules.scala`, covered by the Chrome check; the `https://` check and the field name are extracted at the boundary. Where a note item goes (canonical, pending section or nowhere) is decided by `noteHome` (`../coach/rules.mjs`): coach-written lessons, errors and terms reach `<field>/pNNN.lessons.md` only once executed with every checked result held, and only if they define no name the problem asks for and (for an error) quote a recorded output; `lessonsAreDue` writes a problem's lessons once, and `noteEntry` keeps submissions, verdicts, questions and examples out of the day's note. Generator correctness, filesystem I/O and Notion transport remain unverified boundaries. Test: `test/notes.test.mjs` (the status endpoint is stubbed with `page.route`).
 
 ## 대기 표시 / Wait indicator
 

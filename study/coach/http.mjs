@@ -7,8 +7,7 @@ import { createWorkStore, limitMillis } from './work.mjs';
 import { createLearningStore } from './learning.mjs';
 import { runTests, reviewText, reviewOutput, numberOrNull } from './grade.mjs';
 import { screen, verifySubproblem, problemSource } from './subproblem.mjs';
-import { needsRun, reviewPlan, submitPlan } from './verified.mjs';
-import { chooseTests, replyRoute, publishesChild, acceptsAgent } from './rules.mjs';
+import { chooseTests, replyRoute, publishesChild, acceptsAgent, needsRun, reviewPlan, submitPlan } from './rules.mjs';
 import { createCatalogue, emptyAgent, emptyCatalogue, PROVIDER_IDS } from './agents.mjs';
 
 const hash = s => createHash('sha256').update(s).digest('hex');
@@ -84,7 +83,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
   const events = () => logLines().map(line=>JSON.parse(line));
   // Showing where to go must not break on one unreadable line; writing paths use the strict `events`.
   const looseEvents = () => logLines().flatMap(line=>{try{return [JSON.parse(line)];}catch{return [];}});
-  // Files and the `tests:` key are read here; which file grades is decided by the verified rule.
+  // Files and the `tests:` key are read here; which file grades is decided by `chooseTests` (rules.mjs).
   const testsFor = (path,problem) => {
     const proposal=path.endsWith('.proposal.md'),scala=stem(path)+'.tests.scala',python=stem(path)+'.tests.py';
     const probe=name=>!proposal&&existsSync(safe(name));
@@ -94,7 +93,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
   };
   const learning=createLearningStore({safe,usable:path=>testsFor(path,read(path))!==null});
   const logReview = (path,answer,meta,at) => writeFileSync(join(root,'log.jsonl'),JSON.stringify({at,...stamp(path),event:'reviewed',verdict:meta.verdict,cause:meta.cause,gap:null,judge:'tests',answer,passed:numberOrNull(meta.passed),total:numberOrNull(meta.total)})+'\n',{flag:'a'});
-  // Executed-test grading of a saved answer. What is written (review file, one log line) and what is shown is decided by the verified
+  // Executed-test grading of a saved answer. What is written (review file, one log line) and what is shown is decided by
   // `reviewPlan`; anything inconclusive is reported as transient 'unavailable' and recorded nowhere, because an append-only log cannot take back a false fail.
   const gradeAnswer = async (path,answer,problem,rows,signal) => {
     const existing=grading(answer);
@@ -198,7 +197,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
           if(!b.draft.trim()||!/^[-a-zA-Z0-9]{16,80}$/.test(b.requestId??''))fail(400,'Invalid submission');
           const rows=events();
           let timing=checkpoint?{time:(checkpoint.workMs/1000).toFixed(3)+'s',workMs:checkpoint.workMs,coachMs:checkpoint.coachMs,awayMs:checkpoint.awayMs,limitMs:limitMillis(current.problem),overLimit:limitMillis(current.problem)>0&&checkpoint.workMs>limitMillis(current.problem),workSession:checkpoint.session,workSeq:checkpoint.seq,attempt:checkpoint.attempt}:{time:'unknown'};
-          // Facts only: which file carries this request id, what the latest answer says. The verified `submitPlan` decides what is written.
+          // Facts only: which file carries this request id, what the latest answer says. `submitPlan` decides what is written.
           const base=stem(b.path),folder=b.path.split('/')[0];let n=1,same=null,free='';
           while(true){const name=base+'.answer'+(n===1?'':n)+'.md';const previous=read(name);
             if(previous.split('\n---\n')[0].split('\n').includes('request: '+b.requestId)){same={name,previous};break;}
