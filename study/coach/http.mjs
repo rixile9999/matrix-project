@@ -7,7 +7,7 @@ import { createWorkStore, limitMillis } from './work.mjs';
 import { createLearningStore } from './learning.mjs';
 import { runTests, reviewText, reviewOutput, numberOrNull } from './grade.mjs';
 import { screen, verifySubproblem, problemSource } from './subproblem.mjs';
-import { chooseTests, replyRoute, publishesChild, acceptsAgent, needsRun, reviewPlan, submitPlan } from './rules.mjs';
+import { chooseTests, replyRoute, publishesChild, acceptsAgent, needsRun, reviewPlan, submitPlan, originAllowed } from './rules.mjs';
 import { createCatalogue, emptyAgent, emptyCatalogue, PROVIDER_IDS } from './agents.mjs';
 
 const hash = s => createHash('sha256').update(s).digest('hex');
@@ -28,7 +28,7 @@ const marks = chosen => ({ ...(chosen.model ? { model: chosen.model } : {}), ...
 const frontMatter = (chosen, quote = text => text) => (chosen.model ? '\nmodel: ' + quote(chosen.model) : '') + (chosen.effort ? '\neffort: ' + quote(chosen.effort) : '');
 // `agents` is an async function returning the catalogue of models and efforts; by default it is discovered from the installed CLIs
 // (`discovery` may set `home` and the `agy` executable). The catalogue is read here; whether a request may use it is `acceptsAgent` (rules.mjs).
-export function createCoachHandler(directory, { ask = askCoach, notes = {}, review = nobody, grader = {}, agents, discovery = {} } = {}) {
+export function createCoachHandler(directory, { ask = askCoach, notes = {}, review = nobody, grader = {}, agents, discovery = {}, hosts = [] } = {}) {
   const root = realpathSync(directory), token = randomUUID();let busy=false;
   // What the one operation in flight is doing, for the screen's wait indicator: 'saving', 'grading', 'coach', 'checking', or '' when idle.
   let stage='';
@@ -127,7 +127,7 @@ export function createCoachHandler(directory, { ask = askCoach, notes = {}, revi
     try {
       // Reject cross-origin requests and DNS rebinding before exposing context or starting a CLI.
       const host=req.headers.host??'';
-      if(!/^(127\.0\.0\.1|localhost):\d+$/.test(host)||(req.headers.origin && req.headers.origin!==`http://${host}`))fail(403,'Local same-origin access required');
+      if(!originAllowed({host,origin:req.headers.origin,names:hosts}))fail(403,'Local same-origin access required');
       if(req.method==='GET'&&url.pathname==='/api/coach/problems') {
         const problems=[];
         for(const d of readdirSync(root,{withFileTypes:true}))if(d.isDirectory()&&/^[-a-zA-Z0-9_]+$/.test(d.name)){

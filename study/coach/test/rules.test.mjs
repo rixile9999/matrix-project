@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseTests, replyRoute, publishesChild, acceptsAgent, lessonsAreDue, lessonsMayStart, noteEntry, progressListed, uploadIsDue, noteStatus, mergeIsDue, mergeIsWorthAsking,
-  gradeVerdict, needsRun, reviewPlan, submitPlan, learningStanding, noteHome, exampleMayRun, acceptsMergeGroups, mergeKeeps } from '../rules.mjs';
+  gradeVerdict, needsRun, reviewPlan, submitPlan, learningStanding, noteHome, exampleMayRun, acceptsMergeGroups, mergeKeeps, originAllowed } from '../rules.mjs';
 
 // The plain decisions of the server (coach/rules.mjs): one table per function or family, at the boundary where the result changes.
 test('chooseTests: a proposal is never graded, two files need a key, one file is chosen', () => {
@@ -152,4 +152,13 @@ test('merge rules: an accepted group takes its items, each rejection reason refu
   const stand = { drop: true, keeper: false, keeperHere: true, keeperDropped: false };
   assert.deepEqual(mergeKeeps([stand, { ...stand, keeperHere: false }, { ...stand, keeperDropped: true }, { ...stand, keeper: true }, { ...stand, drop: false }]), [false, true, true, true, true]);
   assert.deepEqual(mergeKeeps([]), []);
+});
+test('originAllowed: loopback or a given name, and a browser origin only from that same host', () => {
+  const names = ['mac.tail.ts.net'];
+  const at = (host, origin) => originAllowed({ host, origin, names });
+  assert.deepEqual([
+    at('127.0.0.1:4610'), at('localhost:4610', 'http://localhost:4610'), at('mac.tail.ts.net:4610', 'https://mac.tail.ts.net:4610'), at('MAC.tail.ts.net'),
+    at('evil.example:4610'), at('mac.tail.ts.net.evil.example:4610'), at('127.0.0.1:4610', 'https://evil.example'), at('mac.tail.ts.net:4610', 'https://mac.tail.ts.net:9999'),
+    at(''), at('127.0.0.1:4610@evil'), originAllowed({ host: 'mac.tail.ts.net:4610', names: [] }),
+  ], [true, true, true, true, false, false, false, false, false, false, false]);
 });

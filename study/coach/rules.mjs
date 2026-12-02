@@ -158,3 +158,11 @@ export function acceptsMergeGroups({ count, groups }) {
 export function mergeKeeps(items) {
   return items.map(({ drop, keeper, keeperHere, keeperDropped }) => !(drop && !keeper && keeperHere && !keeperDropped));
 }
+
+// Same-origin gate before any context leaves or a CLI starts: the Host must name this machine (loopback, or a name given at
+// start such as the tailnet name `tailscale serve` forwards), and a browser Origin must be that same host over http or https.
+export function originAllowed({ host, origin, names }) {
+  const m = /^([a-z0-9.-]+)(?::\d{1,5})?$/i.exec(host ?? '');
+  if (!m || !['127.0.0.1', 'localhost', ...names].map(n => n.toLowerCase()).includes(m[1].toLowerCase())) return false;
+  return !origin || origin === `http://${host}` || origin === `https://${host}`;
+}

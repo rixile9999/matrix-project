@@ -1,4 +1,4 @@
-// node study/drill.mjs [--port 4610] [--dir <study dir>] [--now YYYY-MM-DD] [--grader <cmd>] [--grade-timeout <ms>]  →  http://127.0.0.1:4610
+// node study/drill.mjs [--port 4610] [--dir <study dir>] [--now YYYY-MM-DD] [--grader <cmd>] [--grade-timeout <ms>]  →  http://127.0.0.1:4610 (tailnet: frontend/README.md)
 // Study-specific wiring of the drill module: activated chunks become sets, STATS.md refreshes after each session.
 import { existsSync } from 'node:fs';
 import { execFile, execFileSync } from 'node:child_process';
@@ -38,7 +38,12 @@ const refreshStats = () => new Promise((done, fail) => execFile(process.execPath
 
 // Review-first nudge for /learn: how much is due today. Read fresh on every request; the coach handler falls back to zeros on error.
 const review = () => reviewDue({ sets: loadSets(activatedSets()), events: readEvents(logPath), notesDir: join(dir, 'notes'), today: nowOpt ?? ymd(new Date()) });
-const coach = createCoachHandler(dir, {notes:{afterSave:refreshStats}, review});
+// The tailnet name `tailscale serve` forwards as Host (README: Tailscale). Read once; no Tailscale means loopback only.
+const tailnetName = (() => {
+	try { return JSON.parse(execFileSync('tailscale', ['status', '--json'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] })).Self?.DNSName?.replace(/\.$/, '') || null; }
+	catch { return null; }
+})();
+const coach = createCoachHandler(dir, {notes:{afterSave:refreshStats}, review, hosts: tailnetName ? [tailnetName] : []});
 const { url } = await startDrill({
 	extraRoute: coach,
 	sets: allSets, // a function: re-read on every request, so a new `activated` line shows up without a restart
@@ -51,3 +56,4 @@ const { url } = await startDrill({
 	onSessionEnd: async () => { await refreshStats(); void coach.poll(); }
 });
 console.log(url);
+if (tailnetName) console.log(`https://${tailnetName}:${new URL(url).port}  (tailscale serve)`);

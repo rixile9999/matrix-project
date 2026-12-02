@@ -52,6 +52,10 @@ node frontend/properties.mjs           # session rules on generated sessions (--
 node --test drill/test/                # unverified Node logic and boundaries
 ```
 
+Tailscale: `tailscale serve --bg --https=4610 http://127.0.0.1:4610`을 한 번 실행하면 tailnet 기기에서 `https://<기기>.<tailnet>.ts.net:4610`으로 연다. 서버는 계속 127.0.0.1에만 묶인다. `drill.mjs`는 시작할 때 `tailscale status --json`의 이 기기 이름을 읽어 코치 API의 Host·Origin 검사(`coach/rules.mjs`의 `originAllowed`)에 더한다. 끄기: `tailscale serve --https=4610 off`.
+
+Tailscale: run `tailscale serve --bg --https=4610 http://127.0.0.1:4610` once, then open `https://<device>.<tailnet>.ts.net:4610` from any tailnet device. The server stays bound to 127.0.0.1; at start `drill.mjs` reads this device's name from `tailscale status --json` and adds it to the coach API's Host/Origin check (`originAllowed` in `coach/rules.mjs`). Turn off: `tailscale serve --https=4610 off`.
+
 코치 서버의 결정 규칙은 `../coach/rules.mjs`의 일반 함수라 `node --test coach/test/`에 빌드가 필요 없다. `drill.mjs`는 시작할 때 브라우저 산출물만 확인한다. 시작 시 소스·산출물 해시가 바뀌면 다시 검증·빌드한다. invalid·unknown·컴파일 오류가 있으면 새 산출물을 발행하지 않는다. `stainless.conf`는 조건별 검증 시간을 제한하며 시간 초과도 통과로 취급하지 않는다.
 
 The coach server's decision rules are plain functions in `../coach/rules.mjs`, so `node --test coach/test/` needs no build; `drill.mjs` checks only the browser artifact at start. Startup verifies and rebuilds changed source/artifact hashes. Invalid or unknown conditions and compiler errors block publication. Per-condition timeout is not treated as success.
