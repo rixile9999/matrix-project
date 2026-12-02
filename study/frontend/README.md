@@ -52,6 +52,10 @@ node frontend/properties.mjs           # session rules on generated sessions (--
 node --test drill/test/                # unverified Node logic and boundaries
 ```
 
+책 읽기 / Book reader: `http://127.0.0.1:4610/book` (`study/book/<책>/chNN.md`).
+
+책의 `@main` Scala 코드 블록은 예측한 뒤 실행할 수 있다(`scala-cli`, 10초·출력 64 KB·한 번에 하나, 아무것도 기록하지 않는다). / The reader runs a book's `@main` Scala blocks after you predict the output (`scala-cli`; 10 s, 64 KB of output, one run at a time; nothing is recorded).
+
 Tailscale: `tailscale serve --bg --https=4610 http://127.0.0.1:4610`을 한 번 실행하면 tailnet 기기에서 `https://<기기>.<tailnet>.ts.net:4610`으로 연다. 서버는 계속 127.0.0.1에만 묶인다. `drill.mjs`는 시작할 때 `tailscale status --json`의 이 기기 이름을 읽어 코치 API의 Host·Origin 검사(`coach/rules.mjs`의 `originAllowed`)에 더한다. 끄기: `tailscale serve --https=4610 off`.
 
 Tailscale: run `tailscale serve --bg --https=4610 http://127.0.0.1:4610` once, then open `https://<device>.<tailnet>.ts.net:4610` from any tailnet device. The server stays bound to 127.0.0.1; at start `drill.mjs` reads this device's name from `tailscale status --json` and adds it to the coach API's Host/Origin check (`originAllowed` in `coach/rules.mjs`). Turn off: `tailscale serve --https=4610 off`.

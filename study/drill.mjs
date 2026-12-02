@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { execFile, execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createBookHandler } from './book/http.mjs';
 import { createCoachHandler } from './coach/http.mjs';
 import { defaultPolicy, startDrill } from './drill/index.mjs';
 import { loadSets, readEvents } from './drill/shell/files.mjs';
@@ -44,8 +45,10 @@ const tailnetName = (() => {
 	catch { return null; }
 })();
 const coach = createCoachHandler(dir, {notes:{afterSave:refreshStats}, review, hosts: tailnetName ? [tailnetName] : []});
+const book = createBookHandler(dir, {hosts: tailnetName ? [tailnetName] : []});
+const extraRoute = Object.assign(async (req, res) => (await book(req, res)) || coach(req, res), {start: coach.start, close: coach.close, poll: coach.poll});
 const { url } = await startDrill({
-	extraRoute: coach,
+	extraRoute,
 	sets: allSets, // a function: re-read on every request, so a new `activated` line shows up without a restart
 	logPath, answersDir: join(dir, 'recall'), port: Number(opt('port') ?? 4610), policy: defaultPolicy,
 	schedule: withNotes(studyCardStates, dir, today), scheduleLabel: 'FSRS',

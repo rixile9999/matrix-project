@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/book/reader.css">
+</head>
+<body>
+<header id="top">
+  <button id="menu" type="button" aria-controls="toc"></button>
+  <nav id="nav"><a id="to-recall" href="/"></a><a id="to-learn" href="/learn"></a><button id="lang" type="button"></button></nav>
+</header>
+<div id="shell">
+  <nav id="toc"></nav>
+  <main id="page"><article id="chapter"></article><footer id="pager"></footer></main>
+</div>
+<script src="/vendor/markdown-it.min.js"></script>
+<script type="module" src="/book/reader.js"></script>
+</body>
+</html>

@@ -24,4 +24,6 @@ object CoachRules {
     if(supported)current else if(recommendedModel)recommended else ""
   def stuck(text: String): Boolean=text=="모르겠다" || text=="모르겠어" || text=="모르겠어요" || text=="잘 모르겠어" || text=="잘 모르겠어요" || text=="i don't know" || text=="i'm stuck" || text=="i am stuck"
   def questionKind(text: String): Kind=if(stuck(text))Child()else Chat()
+  /** The problem a `?problem=` link opens: only a path the server listed, else none. */
+  def linkedProblem(query: Option[String], paths: Vector[String]): Option[String] = query.filter(paths.contains)
 }

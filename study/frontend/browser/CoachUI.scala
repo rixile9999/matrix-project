@@ -307,7 +307,8 @@ object CoachUI {
     dom.document.documentElement.setAttribute("lang",if(korean)"ko"else"en")
     val header=el("header","coach-header")
     val recall=el("a","",t("Recall","암기 · 복습")).asInstanceOf[dom.html.Anchor];recall.href="/"
-    append(header,el("b","brand","study"),el("span","",t("Problem study","문제 학습")),recall,
+    val book=el("a","",t("Book","교본")).asInstanceOf[dom.html.Anchor];book.href="/book"
+    append(header,el("b","brand","study"),el("span","",t("Problem study","문제 학습")),recall,book,
       button(if(korean)"English"else"한국어"){korean = !korean;dom.window.localStorage.setItem("drill-language",if(korean)"ko"else"en");render()},
       button(t("Full width","화면 폭 채우기")){resizeWorkspace(dom.document.documentElement.clientWidth)})
     append(stage,header)
@@ -454,7 +455,9 @@ object CoachUI {
         agents=try decodeAgents(data.agents) catch{case _:Throwable=>Vector.empty}
         val (p,m,e)=initialAgent();dispatch(Agent(p,m,e))
         try{val review=data.review;reviewCards=if(js.typeOf(review.cards)=="number")math.max(0,review.cards.asInstanceOf[Double].toInt)else 0;reviewNotes=array(review.notes).map(str).filter(_.matches("\\d{4}-\\d{2}-\\d{2}"))}catch{case _:Throwable=>reviewCards=0;reviewNotes=Vector.empty}
-        render();observeNotes();pollTimer=dom.window.setInterval(()=>observeNotes(),2000)}catch{case _:Throwable=>stage.appendChild(el("p","",t("Could not read problem list","문제 목록을 읽지 못했어")))}
+        render();observeNotes()
+        CoachRules.linkedProblem(Option(new dom.URL(dom.window.location.href).searchParams.get("problem")),paths).foreach(path=>dispatch(Start(Load(),path)))
+        pollTimer=dom.window.setInterval(()=>observeNotes(),2000)}catch{case _:Throwable=>stage.appendChild(el("p","",t("Could not read problem list","문제 목록을 읽지 못했어")))}
       case Failure(_)=>stage.appendChild(el("p","",t("Could not connect to local coach server","로컬 코치 서버에 연결하지 못했어")))
     }
   }

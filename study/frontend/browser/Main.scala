@@ -325,6 +325,7 @@ object Main {
     stopTimers();clear(stage);clear(hint);stage.setAttribute("class","")
     dom.document.documentElement.setAttribute("lang",lang)
     languageButton.foreach(_.textContent=if(lang=="en")"한국어"else"English")
+    Seq("nav-learn"->t("Problem study","문제 학습"),"nav-book"->t("Book","교본")).foreach((id,label)=>Option(dom.document.getElementById(id)).foreach(_.textContent=label))
     view.screen match{
       case Tea.Catalogue()=>renderCatalogue(view)
       case Tea.LoadingCatalogue() | Tea.LoadingSession()=>message(t("Loading…","불러오는 중…"))
@@ -336,8 +337,9 @@ object Main {
   }
   def recallMain(): Unit = {
     val nav=el("nav","language-nav");val language=button(if(lang=="en")"한국어"else"English"){dispatch(ui(Tea.ChangeLanguage()))}
-    val learn=el("a","",t("Problem study","문제 학습")).asInstanceOf[dom.html.Anchor];learn.href="/learn"
-    languageButton=Some(language);append(nav,learn,language);dom.document.body.insertBefore(nav,dom.document.body.firstChild)
+    val learn=el("a","",t("Problem study","문제 학습")).asInstanceOf[dom.html.Anchor];learn.href="/learn";learn.id="nav-learn"
+    val book=el("a","",t("Book","교본")).asInstanceOf[dom.html.Anchor];book.href="/book";book.id="nav-book"
+    languageButton=Some(language);append(nav,learn,book,language);dom.document.body.insertBefore(nav,dom.document.body.firstChild)
     dom.document.addEventListener("keydown",(e:dom.KeyboardEvent)=>{
       if(!e.isComposing){
         val view=Tea.present(model)
