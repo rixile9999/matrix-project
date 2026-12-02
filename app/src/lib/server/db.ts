@@ -152,6 +152,22 @@ CREATE TABLE IF NOT EXISTS spar_events (
 	UNIQUE (run_id, seq)
 );
 CREATE INDEX IF NOT EXISTS spar_events_run ON spar_events(run_id, seq);
+CREATE TABLE IF NOT EXISTS track_sessions (
+	id INTEGER PRIMARY KEY AUTOINCREMENT, track TEXT NOT NULL, concept_id TEXT NOT NULL,
+	started_at INTEGER NOT NULL, ended_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS track_sessions_concept ON track_sessions(track, concept_id);
+CREATE TABLE IF NOT EXISTS track_items (
+	id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL, idx INTEGER NOT NULL,
+	started_at INTEGER NOT NULL, hints INTEGER NOT NULL DEFAULT 0,
+	ended_at INTEGER, status TEXT CHECK (status IN ('ok', 'retry', 'bad')), elapsed_sec INTEGER,
+	UNIQUE (session_id, idx)
+);
+CREATE TABLE IF NOT EXISTS track_tries (
+	id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL, at INTEGER NOT NULL,
+	answer TEXT NOT NULL, ok INTEGER NOT NULL, msg TEXT
+);
+CREATE INDEX IF NOT EXISTS track_tries_item ON track_tries(item_id);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS main.pdf_generation_jobs (
 	request_id TEXT PRIMARY KEY, source_name TEXT NOT NULL, started_at INTEGER NOT NULL, process_id TEXT NOT NULL,

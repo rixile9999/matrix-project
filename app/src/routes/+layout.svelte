@@ -59,6 +59,7 @@
 			<a href="/history" class:on={path.startsWith('/history')}>{t('기록', 'History')}</a>
 			<a href="/lang" class:on={path === '/lang' || path.startsWith('/lang/')}>{t('언어', 'Scala')}</a>
 			<a href="/memo" class:on={path.startsWith('/memo')}>{t('암기', 'Memo')}</a>
+			<a href="/track/ml" class:on={path.startsWith('/track')} aria-current={path.startsWith('/track') ? 'page' : undefined}>{t('머신러닝', 'Machine learning')}</a>
 			<a href="/stats" class:on={path.startsWith('/stats')}>{t('확률·통계', 'Statistics')}</a>
 			<a href="/spar" class:on={path.startsWith('/spar')} aria-current={path.startsWith('/spar') ? 'page' : undefined}>{t('스파링', 'Sparring')}</a>
 			<a href="/debrief" class:on={path.startsWith('/debrief')} aria-current={path.startsWith('/debrief') ? 'page' : undefined}>{t('복기', 'Debrief')}</a>
