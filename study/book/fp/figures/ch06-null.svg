@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="190" viewBox="0 0 680 190" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="190" rx="16" fill="#faf9f6"/>
+<rect x="30" y="50" width="200" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="130" y="78" text-anchor="middle" fill="#262626">lookup("Troll")</text>
+<text x="130" y="122" text-anchor="middle" fill="#64625c" font-size="13">: Monster</text>
+<path d="M230 72 L 306 72" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="310" y="50" width="120" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="370" y="78" text-anchor="middle" fill="#b4432f">null</text>
+<text x="370" y="122" text-anchor="middle" fill="#64625c" font-size="13">: Monster</text>
+<path d="M430 72 L 506 72" stroke="#b4432f" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+<rect x="510" y="50" width="140" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="580" y="78" text-anchor="middle" fill="#b4432f">.hp  &#x2716;</text>
+<text x="580" y="122" text-anchor="middle" fill="#64625c" font-size="13">NullPointerException</text>
+<line x1="30" y1="148" x2="650" y2="148" stroke="#d9d5cc" stroke-dasharray="3 5"/>
+<text x="340" y="173" text-anchor="middle" fill="#64625c" font-size="13">Monster = Monster | null</text>
+</svg>

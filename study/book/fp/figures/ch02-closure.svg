@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="260" viewBox="0 0 680 260" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="260" rx="16" fill="#faf9f6"/>
+<rect x="40" y="40" width="150" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="115" y="66" text-anchor="middle" fill="#262626">boost</text>
+<rect x="40" y="150" width="150" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="115" y="176" text-anchor="middle" fill="#262626">steady</text>
+<path d="M190 60 L 316 60" stroke="#b4432f" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+<text x="253" y="50" text-anchor="middle" fill="#b4432f" font-size="13">p + bonus</text>
+<path d="M190 170 L 316 170" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="253" y="160" text-anchor="middle" fill="#64625c" font-size="13">p + fixed</text>
+<rect x="320" y="36" width="170" height="48" rx="10" fill="#faf9f6" stroke="#b4432f" stroke-width="2"/>
+<text x="336" y="56" fill="#64625c" font-size="13">var bonus</text>
+<text x="336" y="76" fill="#b4432f">1  10  99</text>
+<rect x="320" y="146" width="170" height="48" rx="10" fill="#faf9f6" stroke="#d9d5cc" stroke-width="2"/>
+<text x="336" y="166" fill="#64625c" font-size="13">val fixed</text>
+<text x="336" y="186" fill="#262626">10</text>
+<text x="520" y="66" fill="#b4432f">6, 15</text>
+<text x="520" y="176" fill="#262626">15</text>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="260" viewBox="0 0 680 260" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="260" rx="16" fill="#faf9f6"/>
+<rect x="60" y="30" width="100" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="110.0" y="57.0" text-anchor="middle" fill="#262626" font-size="14">f(a)</text>
+<path d="M110 74 L 110 126" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="60" y="130" width="100" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="110.0" y="157.0" text-anchor="middle" fill="#71512d" font-size="14">join2</text>
+<rect x="200" y="30" width="100" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="250.0" y="57.0" text-anchor="middle" fill="#262626" font-size="14">f(b)</text>
+<path d="M250 74 L 250 126" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="200" y="130" width="100" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="250.0" y="157.0" text-anchor="middle" fill="#71512d" font-size="14">join2</text>
+<rect x="340" y="30" width="100" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="390.0" y="57.0" text-anchor="middle" fill="#262626" font-size="14">f(c)</text>
+<path d="M390 74 L 390 126" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="340" y="130" width="100" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="390.0" y="157.0" text-anchor="middle" fill="#71512d" font-size="14">join2</text>
+<rect x="500" y="130" width="140" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="570.0" y="157.0" text-anchor="middle" fill="#262626" font-size="14">lift(Nil)</text>
+<path d="M500 152 L 442 152" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<path d="M340 152 L 302 152" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<path d="M200 152 L 162 152" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<path d="M110 174 L 110 214" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="110" y="236" text-anchor="middle" fill="#71512d" font-size="14">F[List[B]]</text>
+</svg>

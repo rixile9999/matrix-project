@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="300" viewBox="0 0 680 300" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="300" rx="16" fill="#faf9f6"/>
+<text x="40" y="38" fill="#64625c" font-size="13">match</text>
+<text x="400" y="38" fill="#64625c" font-size="13">flatMap</text>
+<g stroke="#262626" stroke-width="1.5" fill="none">
+<rect x="40" y="56" width="180" height="40" rx="8"/>
+<rect x="80" y="116" width="180" height="40" rx="8"/>
+<rect x="120" y="176" width="180" height="40" rx="8"/>
+<rect x="160" y="236" width="140" height="40" rx="8" stroke="#71512d"/>
+</g>
+<g fill="#262626" text-anchor="middle">
+<text x="130" y="82">Left / Right</text>
+<text x="170" y="142">Left / Right</text>
+<text x="210" y="202">Left / Right</text>
+<text x="230" y="262" fill="#71512d">Right</text>
+</g>
+<path d="M170 96 L 170 114" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M210 156 L 210 174" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M250 216 L 250 234" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<g stroke="#262626" stroke-width="1.5" fill="none">
+<rect x="400" y="56" width="50" height="40" rx="8"/>
+<rect x="400" y="116" width="50" height="40" rx="8"/>
+<rect x="400" y="176" width="50" height="40" rx="8"/>
+<rect x="400" y="236" width="50" height="40" rx="8" stroke="#71512d"/>
+</g>
+<g fill="#262626" text-anchor="middle"><text x="425" y="82">1</text><text x="425" y="142">2</text><text x="425" y="202">3</text><text x="425" y="262" fill="#71512d">4</text></g>
+<path d="M425 96 L 425 114" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M425 156 L 425 174" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M425 216 L 425 234" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="480" y="82" fill="#64625c" font-size="13">.flatMap</text>
+<text x="480" y="142" fill="#64625c" font-size="13">.flatMap</text>
+<text x="480" y="202" fill="#64625c" font-size="13">.map</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="230" viewBox="0 0 700 230" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="700" height="230" rx="16" fill="#faf9f6"/>
+<text x="24" y="60" fill="#262626">l0</text>
+<path d="M50 56 L 84 56" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="88" y="34" width="120" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="148" y="62" text-anchor="middle" fill="#262626">handle</text>
+<path d="M208 56 L 262 56" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="236" y="46" text-anchor="middle" fill="#71512d">l1</text>
+<rect x="266" y="34" width="120" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="326" y="62" text-anchor="middle" fill="#262626">handle</text>
+<path d="M386 56 L 440 56" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="414" y="46" text-anchor="middle" fill="#71512d">l2</text>
+<rect x="444" y="34" width="120" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="504" y="62" text-anchor="middle" fill="#262626">handle</text>
+<path d="M564 56 L 618 56" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="626" y="62" fill="#262626">l3</text>
+<g stroke="#262626" stroke-width="1.5" fill="none">
+<path d="M148 78 L 148 128" marker-end="url(#ak)"/>
+<path d="M326 78 L 326 128" marker-end="url(#ak)"/>
+<path d="M504 78 L 504 128" marker-end="url(#ak)"/>
+</g>
+<g text-anchor="middle" fill="#262626">
+<text x="148" y="152">out1</text>
+<text x="326" y="152">out2</text>
+<text x="504" y="152">out3</text>
+</g>
+<text x="237" y="172" text-anchor="middle" fill="#64625c">++</text>
+<text x="415" y="172" text-anchor="middle" fill="#64625c">++</text>
+<path d="M148 164 L 148 190 L 504 190 L 504 164" stroke="#71512d" stroke-width="1.5" fill="none"/>
+<text x="326" y="214" text-anchor="middle" fill="#71512d">out1 ++ out2 ++ out3</text>
+</svg>

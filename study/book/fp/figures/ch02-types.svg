@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="330" viewBox="0 0 680 330" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="330" rx="16" fill="#faf9f6"/>
+<text x="40" y="50" fill="#64625c" font-size="13">A =&gt; B</text>
+<text x="40" y="104" fill="#262626">Int</text>
+<path d="M80 98 L 170 98" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="174" y="76" width="110" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="229" y="104" text-anchor="middle" fill="#71512d">x * 2</text>
+<path d="M284 98 L 374 98" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="382" y="104" fill="#262626">Int</text>
+<text x="500" y="104" fill="#64625c">Int =&gt; Int</text>
+
+<line x1="40" y1="140" x2="640" y2="140" stroke="#d9d5cc" stroke-dasharray="3 5"/>
+
+<text x="40" y="186" fill="#262626">Int</text>
+<text x="40" y="216" fill="#262626">Monster</text>
+<path d="M120 182 L 170 194" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M120 212 L 170 202" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="174" y="172" width="110" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="229" y="200" text-anchor="middle" fill="#71512d">(p, m)</text>
+<path d="M284 194 L 374 194" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="382" y="200" fill="#262626">Int</text>
+<text x="440" y="200" fill="#64625c">(Int, Monster) =&gt; Int</text>
+<line x1="40" y1="246" x2="640" y2="246" stroke="#d9d5cc" stroke-dasharray="3 5"/>
+<text x="40" y="296" fill="#262626">Int</text>
+<path d="M80 290 L 170 290" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="174" y="268" width="110" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="229" y="296" text-anchor="middle" fill="#71512d">adder</text>
+<path d="M284 290 L 374 290" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="382" y="296" fill="#71512d">Int =&gt; Int</text>
+<text x="500" y="296" fill="#64625c" font-size="13">Int =&gt; Int =&gt; Int</text>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="280" viewBox="0 0 680 280" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<rect width="680" height="280" rx="16" fill="#faf9f6"/>
+<rect x="50" y="50" width="250" height="180" rx="14" fill="none" stroke="#d9d5cc" stroke-width="2"/>
+<circle cx="100" cy="100" r="5" fill="#262626"/>
+<text x="114" y="106" fill="#262626">✓</text>
+<circle cx="190" cy="170" r="5" fill="#262626"/>
+<text x="204" y="176" fill="#262626">✓</text>
+<circle cx="140" cy="198" r="5" fill="#262626"/>
+<text x="154" y="204" fill="#262626">✓</text>
+<circle cx="250" cy="100" r="5" fill="#b4432f"/>
+<text x="264" y="106" fill="#b4432f">✗</text>
+<rect x="380" y="50" width="250" height="180" rx="14" fill="none" stroke="#71512d" stroke-width="2.4"/>
+<text x="505" y="152" text-anchor="middle" fill="#71512d" font-size="64">∀</text>
+</svg>

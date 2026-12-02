@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="240" viewBox="0 0 680 240" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="240" rx="16" fill="#faf9f6"/>
+<text x="30" y="62" fill="#262626">Trail</text>
+<rect x="110" y="40" width="60" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="140" y="68" text-anchor="middle" fill="#262626">1</text><rect x="170" y="40" width="90" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="215" y="68" text-anchor="middle" fill="#262626">() =&gt;</text>
+<rect x="310" y="40" width="60" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="340" y="68" text-anchor="middle" fill="#262626">2</text><rect x="370" y="40" width="90" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="415" y="68" text-anchor="middle" fill="#262626">() =&gt;</text>
+<path d="M260 52 L 308 52" stroke="#b4432f" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+<path d="M260 72 L 308 72" stroke="#b4432f" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+<text x="30" y="192" fill="#262626">LazyList</text>
+<rect x="110" y="170" width="60" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="140" y="198" text-anchor="middle" fill="#262626">1</text><rect x="170" y="170" width="90" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="215" y="198" text-anchor="middle" fill="#262626">() =&gt;</text>
+<path d="M260 192 L 308 192" stroke="#d9d5cc" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ad)"/>
+<rect x="310" y="170" width="60" height="44" rx="8" fill="none" stroke="#d9d5cc" stroke-width="1.5"/><text x="340" y="198" text-anchor="middle" fill="#d9d5cc">2</text><rect x="370" y="170" width="90" height="44" rx="8" fill="none" stroke="#d9d5cc" stroke-width="1.5"/><text x="415" y="198" text-anchor="middle" fill="#d9d5cc">() =&gt;</text>
+<text x="530" y="62" fill="#b4432f">2  2</text>
+<text x="530" y="192" fill="#71512d">2</text>
+</svg>

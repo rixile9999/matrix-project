@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="270" viewBox="0 0 680 270" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="270" rx="16" fill="#faf9f6"/>
+<text x="170" y="40" text-anchor="middle" fill="#64625c">rev(xs ++ ys)</text>
+<text x="510" y="40" text-anchor="middle" fill="#64625c">rev(xs) ++ rev(ys)</text>
+<rect x="60" y="58" width="220" height="42" rx="8" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<text x="170" y="85" text-anchor="middle" fill="#262626">[3] ++ [7]</text>
+<path d="M170 104 L170 128" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="60" y="132" width="220" height="42" rx="8" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<text x="170" y="159" text-anchor="middle" fill="#262626">rev([3, 7])</text>
+<path d="M170 178 L170 202" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="60" y="206" width="220" height="42" rx="8" fill="#faf9f6" stroke="#b4432f" stroke-width="2"/>
+<text x="170" y="233" text-anchor="middle" fill="#b4432f">[7, 3]</text>
+<rect x="400" y="58" width="220" height="42" rx="8" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<text x="510" y="85" text-anchor="middle" fill="#262626">rev([3]) ++ rev([7])</text>
+<path d="M510 104 L510 128" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="400" y="132" width="220" height="42" rx="8" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<text x="510" y="159" text-anchor="middle" fill="#262626">[3] ++ [7]</text>
+<path d="M510 178 L510 202" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="400" y="206" width="220" height="42" rx="8" fill="#faf9f6" stroke="#b4432f" stroke-width="2"/>
+<text x="510" y="233" text-anchor="middle" fill="#b4432f">[3, 7]</text>
+<text x="340" y="233" text-anchor="middle" fill="#b4432f" font-size="30">≠</text>
+</svg>

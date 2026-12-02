@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="300" viewBox="0 0 680 300" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+</defs>
+<rect width="680" height="300" rx="16" fill="#faf9f6"/>
+<rect x="50" y="110" width="190" height="64" rx="12" fill="none" stroke="#262626" stroke-width="2"/>
+<text x="145" y="148" text-anchor="middle" fill="#262626">None</text>
+<rect x="440" y="110" width="190" height="64" rx="12" fill="none" stroke="#71512d" stroke-width="2"/>
+<text x="535" y="148" text-anchor="middle" fill="#71512d">Some(n)</text>
+<path d="M240 130 L 436 130" stroke="#71512d" stroke-width="1.8" fill="none" marker-end="url(#ac)"/>
+<text x="338" y="120" text-anchor="middle" fill="#71512d" font-size="13">Knock</text>
+<path d="M436 156 L 244 156" stroke="#262626" stroke-width="1.8" fill="none" marker-end="url(#ak)"/>
+<text x="338" y="178" text-anchor="middle" fill="#262626" font-size="13">Whisper(n)</text>
+<path d="M95 108 C 70 40, 220 40, 195 108" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ag)"/>
+<text x="145" y="46" text-anchor="middle" fill="#64625c" font-size="13">Whisper(m)</text>
+<path d="M485 108 C 460 40, 610 40, 585 108" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ag)"/>
+<text x="535" y="46" text-anchor="middle" fill="#64625c" font-size="13">Whisper(m), m ≠ n</text>
+<path d="M485 176 C 460 244, 610 244, 585 176" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="535" y="262" text-anchor="middle" fill="#71512d" font-size="13">Knock</text>
+</svg>

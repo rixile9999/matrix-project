@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="280" viewBox="0 0 680 280" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="280" rx="16" fill="#faf9f6"/>
+<text x="100" y="52" text-anchor="middle" fill="#262626">h2</text>
+<path d="M100 60 L 100 84" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="290" y="52" text-anchor="middle" fill="#262626">h1</text>
+<path d="M290 60 L 290 84" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="480" y="52" text-anchor="middle" fill="#262626">h0</text>
+<path d="M480 60 L 480 84" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+
+<rect x="40" y="88" width="120" height="40" rx="6" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<line x1="120" y1="88" x2="120" y2="128" stroke="#262626" stroke-width="1.5"/>
+<circle cx="140" cy="108" r="4" fill="#262626"/>
+<path d="M140 108 L 140 108" stroke="none"/>
+<path d="M160 108 L 226 108" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+
+<rect x="230" y="88" width="120" height="40" rx="6" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<line x1="310" y1="88" x2="310" y2="128" stroke="#262626" stroke-width="1.5"/>
+<circle cx="330" cy="108" r="4" fill="#262626"/>
+<path d="M350 108 L 416 108" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+
+<rect x="420" y="88" width="120" height="40" rx="6" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<line x1="500" y1="88" x2="500" y2="128" stroke="#262626" stroke-width="1.5"/>
+<circle cx="520" cy="108" r="4" fill="#262626"/>
+<path d="M540 108 L 586 108" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="618" y="113" text-anchor="middle" fill="#64625c">Nil</text>
+
+<text x="80" y="114" text-anchor="middle" fill="#71512d">s2</text>
+<text x="270" y="114" text-anchor="middle" fill="#262626">s1</text>
+<text x="460" y="114" text-anchor="middle" fill="#262626">s0</text>
+
+<path d="M80 128 L 80 160" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<path d="M270 128 L 270 160" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<path d="M460 128 L 460 160" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+
+<rect x="30" y="164" width="100" height="70" rx="8" fill="#faf9f6" stroke="#71512d" stroke-width="2"/>
+<text x="80" y="192" text-anchor="middle" fill="#262626">floor 4</text>
+<text x="80" y="218" text-anchor="middle" fill="#262626">hp 15</text>
+<rect x="220" y="164" width="100" height="70" rx="8" fill="#faf9f6" stroke="#d9d5cc" stroke-width="2"/>
+<text x="270" y="192" text-anchor="middle" fill="#262626">floor 3</text>
+<text x="270" y="218" text-anchor="middle" fill="#262626">hp 15</text>
+<rect x="410" y="164" width="100" height="70" rx="8" fill="#faf9f6" stroke="#d9d5cc" stroke-width="2"/>
+<text x="460" y="192" text-anchor="middle" fill="#262626">floor 3</text>
+<text x="460" y="218" text-anchor="middle" fill="#262626">hp 40</text>
+
+<path d="M600 250 L 40 250" stroke="#d9d5cc" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+</svg>

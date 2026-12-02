@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="250" viewBox="0 0 680 250" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="14">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="250" rx="16" fill="#faf9f6"/>
+<text x="40" y="44" fill="#64625c" font-size="13">Brute(hp, dead, burning, burnTurns)</text>
+<rect x="40" y="54" width="520" height="28" rx="6" fill="#b4432f"/>
+<rect x="40" y="54" width="128" height="28" rx="6" fill="#71512d"/>
+<text x="572" y="74" fill="#262626">656</text>
+<text x="40" y="120" fill="#64625c" font-size="13">Life</text>
+<rect x="40" y="130" width="163" height="28" rx="6" fill="#b4432f"/>
+<rect x="40" y="130" width="128" height="28" rx="6" fill="#71512d"/>
+<text x="215" y="150" fill="#262626">206</text>
+<text x="40" y="196" fill="#64625c" font-size="13">valid</text>
+<rect x="40" y="206" width="128" height="28" rx="6" fill="#71512d"/>
+<text x="180" y="226" fill="#262626">161</text>
+</svg>

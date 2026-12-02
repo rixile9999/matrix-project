@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="290" viewBox="0 0 680 290" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="16">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="290" rx="16" fill="#faf9f6"/>
+<text x="340" y="50" text-anchor="middle" fill="#262626">1 :: 2 :: 3 :: Nil</text>
+<path d="M300 64 L 190 112" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M380 64 L 490 112" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="150" y="140" text-anchor="middle" fill="#64625c">foldR</text>
+<text x="530" y="140" text-anchor="middle" fill="#64625c">foldLeft</text>
+<text x="150" y="190" text-anchor="middle" fill="#71512d">f(1, f(2, f(3, z)))</text>
+<text x="530" y="190" text-anchor="middle" fill="#71512d">f(f(f(z, 1), 2), 3)</text>
+<text x="150" y="232" text-anchor="middle" fill="#64625c">:: → f,  Nil → z</text>
+<text x="530" y="232" text-anchor="middle" fill="#64625c">z → f(z, 1) → …</text>
+<line x1="340" y1="120" x2="340" y2="250" stroke="#d9d5cc" stroke-width="1.5"/>
+</svg>

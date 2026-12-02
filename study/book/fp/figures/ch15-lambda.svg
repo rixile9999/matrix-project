@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="230" viewBox="0 0 680 230" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<rect width="680" height="230" rx="16" fill="#faf9f6"/>
+<g fill="none" stroke="#d9d5cc" stroke-width="1.5">
+<rect x="30" y="30" width="620" height="44" rx="8"/>
+<rect x="30" y="92" width="620" height="44" rx="8"/>
+<rect x="30" y="154" width="620" height="44" rx="8"/>
+</g>
+<rect x="30" y="92" width="620" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<rect x="30" y="154" width="620" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<g fill="#262626">
+<text x="50" y="58">Option[_]</text>
+<text x="50" y="120" fill="#b4432f">Either[_, _]</text>
+<text x="50" y="182" fill="#71512d">Either[String, _]</text>
+<text x="300" y="58">F[_]</text>
+<text x="300" y="120" fill="#b4432f">F[_]</text>
+<text x="300" y="182" fill="#71512d">F[_]</text>
+</g>
+<g font-size="22">
+<text x="580" y="60">&#x2713;</text>
+<text x="580" y="122" fill="#b4432f">&#x2717;</text>
+<text x="580" y="184" fill="#71512d">&#x2713;</text>
+</g>
+</svg>

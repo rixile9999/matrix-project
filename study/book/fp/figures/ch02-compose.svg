@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="240" viewBox="0 0 680 240" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="240" rx="16" fill="#faf9f6"/>
+<text x="40" y="52" fill="#64625c" font-size="13">rage andThen curse</text>
+<text x="40" y="94" fill="#262626">10</text>
+<path d="M70 88 L 150 88" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="154" y="68" width="100" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="204" y="94" text-anchor="middle" fill="#71512d">rage</text>
+<path d="M254 88 L 304 88" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="312" y="94" fill="#262626">20</text>
+<path d="M346 88 L 396 88" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="400" y="68" width="100" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="450" y="94" text-anchor="middle" fill="#71512d">curse</text>
+<path d="M500 88 L 550 88" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="558" y="94" fill="#262626">17</text>
+
+<line x1="40" y1="124" x2="640" y2="124" stroke="#d9d5cc" stroke-dasharray="3 5"/>
+
+<text x="40" y="162" fill="#64625c" font-size="13">rage compose curse</text>
+<text x="40" y="204" fill="#262626">10</text>
+<path d="M70 198 L 150 198" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="154" y="178" width="100" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="204" y="204" text-anchor="middle" fill="#71512d">curse</text>
+<path d="M254 198 L 304 198" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="312" y="204" fill="#262626">7</text>
+<path d="M334 198 L 396 198" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="400" y="178" width="100" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="450" y="204" text-anchor="middle" fill="#71512d">rage</text>
+<path d="M500 198 L 550 198" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="558" y="204" fill="#262626">14</text>
+</svg>

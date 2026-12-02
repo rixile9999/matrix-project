@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="372" viewBox="0 0 680 372" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="372" rx="16" fill="#faf9f6"/>
+<text x="40" y="48" fill="#262626">val d = damage(10, 3)</text>
+
+<text x="40" y="92" fill="#262626">(d, d)</text>
+<text x="500" y="92" fill="#262626">(7, 7)</text>
+<path d="M120 100 L 120 124" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<text x="136" y="118" fill="#64625c" font-size="13">d := damage(10, 3)</text>
+<text x="40" y="154" fill="#262626">(damage(10, 3), damage(10, 3))</text>
+<text x="500" y="154" fill="#262626">(7, 7)</text>
+<text x="540" y="124" fill="#262626" font-size="20">=</text>
+
+<line x1="40" y1="182" x2="640" y2="182" stroke="#d9d5cc" stroke-dasharray="3 5"/>
+
+<text x="40" y="226" fill="#262626">val id = nextId()</text>
+
+<text x="40" y="270" fill="#262626">(id, id)</text>
+<text x="500" y="270" fill="#262626">(1, 1)</text>
+<path d="M120 278 L 120 302" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<text x="136" y="296" fill="#64625c" font-size="13">id := nextId()</text>
+<text x="40" y="332" fill="#b4432f">(nextId(), nextId())</text>
+<text x="500" y="332" fill="#b4432f">(2, 3)</text>
+<text x="540" y="302" fill="#b4432f" font-size="20">≠</text>
+</svg>

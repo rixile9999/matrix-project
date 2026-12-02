@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="340" viewBox="0 0 680 340" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="340" rx="16" fill="#faf9f6"/>
+<text x="40" y="44" fill="#262626" font-size="18">✓</text>
+<text x="40" y="92" fill="#262626">s0</text>
+<path d="M70 88 L 150 88" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="154" y="64" width="110" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="209" y="94" text-anchor="middle" fill="#262626">die(8)</text>
+<path d="M264 88 L 340 88" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="352" y="92" fill="#262626">s1</text>
+<path d="M386 88 L 440 88" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="444" y="64" width="110" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="499" y="94" text-anchor="middle" fill="#262626">die(4)</text>
+<path d="M554 88 L 600 88" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="608" y="92" fill="#262626">s2</text>
+<path d="M209 112 L 209 148" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="209" y="168" text-anchor="middle" fill="#71512d">a</text>
+<path d="M499 112 L 499 148" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="499" y="168" text-anchor="middle" fill="#71512d">b</text>
+
+<line x1="40" y1="196" x2="640" y2="196" stroke="#d9d5cc" stroke-dasharray="3 5"/>
+
+<text x="40" y="242" fill="#b4432f">s0</text>
+<path d="M70 238 L 150 238" stroke="#b4432f" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+<rect x="154" y="214" width="110" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="209" y="244" text-anchor="middle" fill="#262626">die(8)</text>
+<path d="M60 246 L 60 304 L 440 304 L 440 252" stroke="#b4432f" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+<rect x="444" y="214" width="110" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="499" y="244" text-anchor="middle" fill="#262626">die(4)</text>
+<path d="M264 238 L 300 238" stroke="#d9d5cc" stroke-width="1.5" fill="none"/>
+<text x="310" y="244" fill="#b4432f">✗</text>
+<path d="M554 238 L 600 238" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="608" y="244" fill="#262626">s2</text>
+<text x="209" y="288" text-anchor="middle" fill="#b4432f">a</text>
+<text x="499" y="288" text-anchor="middle" fill="#b4432f">a</text>
+</svg>

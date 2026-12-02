@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="290" viewBox="0 0 700 290" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="700" height="290" rx="16" fill="#faf9f6"/>
+<text x="40" y="38" fill="#64625c" font-size="13">while</text>
+<text x="400" y="38" fill="#64625c" font-size="13">@tailrec def loop</text>
+<g fill="none" stroke="#262626" stroke-width="1.5">
+<rect x="40" y="54" width="250" height="42" rx="8"/><rect x="400" y="54" width="260" height="42" rx="8"/>
+<rect x="40" y="108" width="250" height="42" rx="8"/><rect x="400" y="108" width="260" height="42" rx="8"/>
+<rect x="40" y="162" width="250" height="42" rx="8"/><rect x="400" y="162" width="260" height="42" rx="8"/>
+<rect x="40" y="216" width="250" height="42" rx="8"/><rect x="400" y="216" width="260" height="42" rx="8"/>
+</g>
+<text x="56" y="80" fill="#262626">var rest, var n</text>
+<text x="416" y="80" fill="#262626">(rest, n)</text>
+<text x="56" y="134" fill="#262626">var n = 0</text>
+<text x="416" y="134" fill="#262626">loop(xs, 0)</text>
+<text x="56" y="188" fill="#262626">n += 1; rest = tail</text>
+<text x="416" y="188" fill="#71512d">loop(tl, n + 1)</text>
+<text x="56" y="242" fill="#262626">rest.nonEmpty</text>
+<text x="416" y="242" fill="#262626">case Nil =&gt; n</text>
+<g stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)">
+<path d="M296 75 L 394 75"/><path d="M296 129 L 394 129"/><path d="M296 183 L 394 183"/><path d="M296 237 L 394 237"/>
+</g>
+</svg>

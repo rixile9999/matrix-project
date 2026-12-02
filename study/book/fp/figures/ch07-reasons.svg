@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="250" viewBox="0 0 680 250" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="14">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="250" rx="16" fill="#faf9f6"/>
+<rect x="255" y="20" width="170" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="340.0" y="45.0" text-anchor="middle" fill="#262626">Either</text>
+<rect x="70" y="100" width="200" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="170.0" y="125.0" text-anchor="middle" fill="#262626">Right(Monster)</text>
+<rect x="400" y="100" width="220" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="510.0" y="125.0" text-anchor="middle" fill="#71512d">Left(ReadError)</text>
+<path d="M340 60 L 340 80" stroke="#d9d5cc" stroke-width="1.5" fill="none"/>
+<path d="M170 80 L 510 80" stroke="#d9d5cc" stroke-width="1.5" fill="none"/>
+<path d="M170 80 L 170 98" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M510 80 L 510 98" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<path d="M510 140 L 510 170" stroke="#71512d" stroke-width="1.5" fill="none"/>
+<path d="M130 170 L 590 170" stroke="#71512d" stroke-width="1.5" fill="none"/>
+<path d="M150 170 L 150 188" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="90.0" y="190" width="120" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="150.0" y="215.0" text-anchor="middle" fill="#71512d">NoColon</text>
+<path d="M340 170 L 340 188" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="285.0" y="190" width="110" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="340.0" y="215.0" text-anchor="middle" fill="#71512d">NoName</text>
+<path d="M540 170 L 540 188" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="460.0" y="190" width="160" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="540.0" y="215.0" text-anchor="middle" fill="#71512d">BadHp(text)</text>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="320" viewBox="0 0 700 320" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="700" height="320" rx="16" fill="#faf9f6"/>
+<text x="40" y="38" fill="#64625c" font-size="13">1 + lengthOf(rest)</text>
+<rect x="40" y="52" width="260" height="42" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="56" y="78" fill="#b4432f">1 + _   (List(5,3,20))</text>
+<rect x="40" y="100" width="260" height="42" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="56" y="126" fill="#b4432f">1 + _   (List(3,20))</text>
+<rect x="40" y="148" width="260" height="42" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="56" y="174" fill="#b4432f">1 + _   (List(20))</text>
+<rect x="40" y="196" width="260" height="42" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="56" y="222" fill="#262626">lengthOf(Nil)  =  0</text>
+<text x="40" y="272" fill="#b4432f">pending: 3, ... 1000000</text>
+<text x="40" y="296" fill="#b4432f">StackOverflowError</text>
+<line x1="350" y1="30" x2="350" y2="300" stroke="#d9d5cc" stroke-dasharray="3 5"/>
+<text x="400" y="38" fill="#64625c" font-size="13">loop(rest, n)</text>
+<rect x="400" y="52" width="260" height="42" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="416" y="78" fill="#262626">loop(List(5,3,20), 0)</text>
+<path d="M530 98 L 530 122" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="400" y="126" width="260" height="42" rx="8" fill="none" stroke="#262626" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="416" y="152" fill="#262626">loop(List(3,20), 1)</text>
+<path d="M530 172 L 530 196" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="400" y="200" width="260" height="42" rx="8" fill="none" stroke="#262626" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="416" y="226" fill="#262626">loop(List(20), 2)  ...</text>
+<text x="400" y="272" fill="#71512d">pending: none</text>
+<text x="400" y="296" fill="#71512d">one frame</text>
+</svg>

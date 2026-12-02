@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="290" viewBox="0 0 680 290" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="290" rx="16" fill="#faf9f6"/>
+<text x="40" y="34" text-anchor="start" fill="#71512d" font-size="14">map → flip</text>
+<rect x="40" y="48" width="130" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="105.0" y="75.0" text-anchor="middle" fill="#262626" font-size="14">f(bat)</text>
+<rect x="190" y="48" width="130" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="255.0" y="75.0" text-anchor="middle" fill="#b4432f" font-size="14">f(ogre)</text>
+<rect x="340" y="48" width="130" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="405.0" y="75.0" text-anchor="middle" fill="#262626" font-size="14">f(orc)</text>
+<rect x="490" y="48" width="130" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="555.0" y="75.0" text-anchor="middle" fill="#262626" font-size="14">f(imp)</text>
+<text x="340" y="120" text-anchor="middle" fill="#b4432f" font-size="14">✓ ✗ ✓ ✓  →  None</text>
+<line x1="40" y1="146" x2="640" y2="146" stroke="#d9d5cc" stroke-dasharray="3 5"/>
+<text x="40" y="180" text-anchor="start" fill="#71512d" font-size="14">fused</text>
+<rect x="40" y="194" width="130" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="105.0" y="221.0" text-anchor="middle" fill="#262626" font-size="14">f(bat)</text>
+<rect x="190" y="194" width="130" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="255.0" y="221.0" text-anchor="middle" fill="#b4432f" font-size="14">f(ogre)</text>
+<rect x="340" y="194" width="130" height="44" rx="8" fill="none" stroke="#64625c" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="405.0" y="221.0" text-anchor="middle" fill="#64625c" font-size="14">f(orc)</text>
+<rect x="490" y="194" width="130" height="44" rx="8" fill="none" stroke="#64625c" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="555.0" y="221.0" text-anchor="middle" fill="#64625c" font-size="14">f(imp)</text>
+<text x="340" y="266" text-anchor="middle" fill="#b4432f" font-size="14">✓ ✗  ·  ·  →  None</text>
+</svg>

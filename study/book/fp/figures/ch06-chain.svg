@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="240" viewBox="0 0 680 240" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="240" rx="16" fill="#faf9f6"/>
+<text x="70" y="40" text-anchor="middle" fill="#64625c" font-size="13">floor</text>
+<text x="215" y="40" text-anchor="middle" fill="#64625c" font-size="13">bossAt.get</text>
+<text x="405" y="40" text-anchor="middle" fill="#64625c" font-size="13">seek</text>
+<text x="580" y="40" text-anchor="middle" fill="#64625c" font-size="13">result</text>
+<rect x="40" y="56" width="60" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="70.0" y="82" text-anchor="middle" fill="#262626">3</text>
+<rect x="130" y="56" width="170" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="215.0" y="82" text-anchor="middle" fill="#262626">Some(Drake)</text>
+<rect x="330" y="56" width="150" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="405.0" y="82" text-anchor="middle" fill="#262626">Some(Monster)</text>
+<rect x="520" y="56" width="130" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="585.0" y="82" text-anchor="middle" fill="#262626">Some(40)</text>
+<path d="M100 76 L 126 76" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M300 76 L 326 76" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M480 76 L 516 76" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="40" y="116" width="60" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="70.0" y="142" text-anchor="middle" fill="#262626">4</text>
+<rect x="130" y="116" width="170" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="215.0" y="142" text-anchor="middle" fill="#71512d">None</text>
+<rect x="330" y="116" width="150" height="40" rx="8" fill="none" stroke="#d9d5cc" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="405.0" y="142" text-anchor="middle" fill="#64625c">-</text>
+<rect x="520" y="116" width="130" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="585.0" y="142" text-anchor="middle" fill="#71512d">None</text>
+<path d="M100 136 L 126 136" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M300 136 L 326 136" stroke="#d9d5cc" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<path d="M480 136 L 516 136" stroke="#d9d5cc" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="40" y="176" width="60" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="70.0" y="202" text-anchor="middle" fill="#262626">5</text>
+<rect x="130" y="176" width="170" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="215.0" y="202" text-anchor="middle" fill="#262626">Some(Lich)</text>
+<rect x="330" y="176" width="150" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="405.0" y="202" text-anchor="middle" fill="#71512d">None</text>
+<rect x="520" y="176" width="130" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="585.0" y="202" text-anchor="middle" fill="#71512d">None</text>
+<path d="M100 196 L 126 196" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M300 196 L 326 196" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M480 196 L 516 196" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+</svg>

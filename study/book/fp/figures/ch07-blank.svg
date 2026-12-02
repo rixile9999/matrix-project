@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="250" viewBox="0 0 680 250" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="14">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="250" rx="16" fill="#faf9f6"/>
+<rect x="30" y="30" width="100" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="80.0" y="54.0" text-anchor="middle" fill="#262626">Bat</text>
+<path d="M130 49 L 222 125" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="30" y="80" width="100" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="80.0" y="104.0" text-anchor="middle" fill="#262626">Bat:x</text>
+<path d="M130 99 L 222 125" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="30" y="130" width="100" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="80.0" y="154.0" text-anchor="middle" fill="#262626">:5</text>
+<path d="M130 149 L 222 125" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="30" y="180" width="100" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="80.0" y="204.0" text-anchor="middle" fill="#262626">Rat:0</text>
+<path d="M130 199 L 222 125" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="225" y="105" width="90" height="40" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="270.0" y="130.0" text-anchor="middle" fill="#b4432f">None</text>
+<path d="M345 25 L 345 225" stroke="#d9d5cc" stroke-width="1.5" fill="none"/>
+<rect x="370" y="30" width="100" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="420.0" y="54.0" text-anchor="middle" fill="#262626">Bat</text>
+<path d="M470 49 L 512 49" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="515" y="30" width="140" height="38" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="585.0" y="54.0" text-anchor="middle" fill="#71512d">Left(NoColon)</text>
+<rect x="370" y="80" width="100" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="420.0" y="104.0" text-anchor="middle" fill="#262626">Bat:x</text>
+<path d="M470 99 L 512 99" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="515" y="80" width="140" height="38" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="585.0" y="104.0" text-anchor="middle" fill="#71512d">Left(BadHp(x))</text>
+<rect x="370" y="130" width="100" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="420.0" y="154.0" text-anchor="middle" fill="#262626">:5</text>
+<path d="M470 149 L 512 149" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="515" y="130" width="140" height="38" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="585.0" y="154.0" text-anchor="middle" fill="#71512d">Left(NoName)</text>
+<rect x="370" y="180" width="100" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="420.0" y="204.0" text-anchor="middle" fill="#262626">Rat:0</text>
+<path d="M470 199 L 512 199" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="515" y="180" width="140" height="38" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="585.0" y="204.0" text-anchor="middle" fill="#71512d">Left(BadHp(0))</text>
+</svg>

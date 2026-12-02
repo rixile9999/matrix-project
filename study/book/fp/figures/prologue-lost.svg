@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="230" viewBox="0 0 700 230" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker><marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker><marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker></defs>
+<rect width="700" height="230" rx="16" fill="#faf9f6"/>
+<text x="60" y="62" text-anchor="middle" fill="#64625c" font-size="15">t1</text>
+<rect x="110" y="40" width="40" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="130" y="62" text-anchor="middle" fill="#262626" font-size="15">7</text>
+<path d="M152 57 L 214 57" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="216" y="40" width="50" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="241" y="62" text-anchor="middle" fill="#262626" font-size="15">+1</text>
+<path d="M268 57 L 330 57" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="332" y="40" width="40" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="352" y="62" text-anchor="middle" fill="#262626" font-size="15">8</text>
+<text x="60" y="122" text-anchor="middle" fill="#64625c" font-size="15">t2</text>
+<rect x="110" y="100" width="40" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="130" y="122" text-anchor="middle" fill="#262626" font-size="15">7</text>
+<path d="M152 117 L 214 117" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="216" y="100" width="50" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="241" y="122" text-anchor="middle" fill="#262626" font-size="15">+1</text>
+<path d="M268 117 L 330 117" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="332" y="100" width="40" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="352" y="122" text-anchor="middle" fill="#262626" font-size="15">8</text>
+<text x="60" y="178" text-anchor="middle" fill="#64625c" font-size="15">total</text>
+<rect x="110" y="160" width="40" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="130" y="182" text-anchor="middle" fill="#262626" font-size="15">7</text>
+<path d="M152 177 L 214 177" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="216" y="160" width="40" height="34" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="236" y="182" text-anchor="middle" fill="#b4432f" font-size="15">8</text>
+<text x="300" y="183" text-anchor="middle" fill="#b4432f" font-size="22">≠</text>
+<rect x="340" y="160" width="40" height="34" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="360" y="182" text-anchor="middle" fill="#b4432f" font-size="15">9</text>
+</svg>

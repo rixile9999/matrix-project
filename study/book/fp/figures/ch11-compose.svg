@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="300" viewBox="0 0 680 300" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="300" rx="16" fill="#faf9f6"/>
+<text x="30" y="132" fill="#262626">s0</text>
+<path d="M58 128 L 96 128" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="100" y="56" width="480" height="140" rx="12" fill="#faf9f6" stroke="#71512d" stroke-width="2"/>
+<text x="116" y="82" fill="#71512d" font-size="13">flatMap</text>
+<rect x="130" y="104" width="130" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="195" y="134" text-anchor="middle" fill="#262626">Draw[A]</text>
+<path d="M260 128 L 316 128" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="288" y="118" text-anchor="middle" fill="#64625c" font-size="13">s1</text>
+<rect x="320" y="104" width="130" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="385" y="134" text-anchor="middle" fill="#262626">f(a)</text>
+<path d="M195 104 L 195 90 L 385 90 L 385 100" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="290" y="84" text-anchor="middle" fill="#71512d" font-size="13">a</text>
+<path d="M580 128 L 618 128" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="624" y="132" fill="#262626">s2</text>
+<path d="M450 128 L 576 128" stroke="#262626" stroke-width="1.5" fill="none"/>
+<path d="M385 152 L 385 236" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="385" y="262" text-anchor="middle" fill="#71512d">b</text>
+</svg>

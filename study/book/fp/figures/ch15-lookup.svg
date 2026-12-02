@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="260" viewBox="0 0 680 260" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="260" rx="16" fill="#faf9f6"/>
+<text x="40" y="44" fill="#64625c" font-size="13">repeat2(fa)(f)</text>
+<g fill="none" stroke="#d9d5cc" stroke-width="1.5">
+<rect x="40" y="70" width="170" height="44" rx="8"/>
+<rect x="40" y="130" width="170" height="44" rx="8"/>
+<rect x="40" y="190" width="170" height="44" rx="8"/>
+<rect x="440" y="70" width="200" height="44" rx="8"/>
+<rect x="440" y="130" width="200" height="44" rx="8"/>
+<rect x="440" y="190" width="200" height="44" rx="8"/>
+</g>
+<g fill="#262626">
+<text x="56" y="98">F = Option</text>
+<text x="56" y="158">F = Roll</text>
+<text x="56" y="218">F = List</text>
+<text x="456" y="98">Chain[Option]</text>
+<text x="456" y="158">Chain[Roll]</text>
+<text x="456" y="218" fill="#b4432f">Chain[List]</text>
+</g>
+<text x="610" y="220" fill="#b4432f" font-size="22">&#x2717;</text>
+<g stroke="#262626" stroke-width="1.5" fill="none">
+<path d="M215 92 L 430 92" marker-end="url(#ak)"/>
+<path d="M215 152 L 430 152" marker-end="url(#ak)"/>
+<path d="M215 212 L 430 212" stroke="#b4432f" stroke-dasharray="5 5" marker-end="url(#ak)"/>
+</g>
+<text x="260" y="82" fill="#71512d" font-size="13">using</text>
+</svg>

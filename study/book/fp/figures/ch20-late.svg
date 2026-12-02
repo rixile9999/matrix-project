@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="310" viewBox="0 0 680 310" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+</defs>
+<rect width="680" height="310" rx="16" fill="#faf9f6"/>
+<rect x="40" y="34" width="110" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="95" y="58" text-anchor="middle" fill="#262626">Knock(1)</text>
+<rect x="180" y="34" width="110" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="235" y="58" text-anchor="middle" fill="#262626">Knock(2)</text>
+<path d="M95 74 L 545 146" stroke="#b4432f" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<path d="M235 74 L 385 146" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="305" y="148" width="160" height="38" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="385" y="172" text-anchor="middle" fill="#262626">"bone door"</text>
+<rect x="485" y="148" width="160" height="38" rx="8" fill="none" stroke="#b4432f" stroke-width="2"/>
+<text x="565" y="172" text-anchor="middle" fill="#b4432f">"iron door"</text>
+<path d="M40 214 L 640 214" stroke="#64625c" stroke-width="1.2" fill="none" marker-end="url(#ag)"/>
+<text x="646" y="219" fill="#64625c" font-size="13">t</text>
+<path d="M565 188 L 520 246" stroke="#b4432f" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<rect x="170" y="248" width="350" height="42" rx="10" fill="#faf9f6" stroke="#b4432f" stroke-width="2"/>
+<text x="345" y="275" text-anchor="middle" fill="#b4432f">at = 2   ≠   "iron door"</text>
+</svg>

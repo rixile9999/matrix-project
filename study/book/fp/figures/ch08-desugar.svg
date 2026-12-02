@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="270" viewBox="0 0 680 270" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="270" rx="16" fill="#faf9f6"/>
+<text x="40" y="40" fill="#64625c" font-size="13">for</text>
+<text x="360" y="40" fill="#64625c" font-size="13">flatMap</text>
+<g fill="#262626">
+<text x="40" y="76">a &lt;- A</text>
+<text x="40" y="116">b &lt;- B(a)</text>
+<text x="40" y="156">c &lt;- C(b)</text>
+<text x="40" y="196" fill="#71512d">yield a + b + c</text>
+<text x="360" y="76">A.flatMap(a =&gt;</text>
+<text x="380" y="116">B(a).flatMap(b =&gt;</text>
+<text x="400" y="156">C(b).map(c =&gt;</text>
+<text x="420" y="196" fill="#71512d">a + b + c</text>
+<text x="420" y="236" fill="#64625c">)))</text>
+</g>
+<g stroke="#262626" stroke-width="1.5" fill="none">
+<path d="M190 72 L 350 72" marker-end="url(#ak)"/>
+<path d="M190 112 L 370 112" marker-end="url(#ak)"/>
+<path d="M190 152 L 390 152" marker-end="url(#ak)"/>
+<path d="M230 192 L 410 192" stroke="#71512d" marker-end="url(#ac)"/>
+</g>
+</svg>

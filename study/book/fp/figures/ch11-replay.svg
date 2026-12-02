@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="190" viewBox="0 0 680 190" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="190" rx="16" fill="#faf9f6"/>
+<text x="40" y="66" fill="#262626">Seed(7)</text>
+<path d="M120 62 L 200 62" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="204" y="38" width="120" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="264" y="68" text-anchor="middle" fill="#262626">slash</text>
+<path d="M324 62 L 404 62" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="416" y="68" fill="#71512d">11</text>
+<text x="40" y="146" fill="#262626">Seed(7)</text>
+<path d="M120 142 L 200 142" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="204" y="118" width="120" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="264" y="148" text-anchor="middle" fill="#262626">slash</text>
+<path d="M324 142 L 404 142" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="416" y="148" fill="#71512d">11</text>
+<text x="500" y="108" fill="#262626" font-size="22">=</text>
+</svg>

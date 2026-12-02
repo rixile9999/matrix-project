@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="290" viewBox="0 0 700 290" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="14">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="700" height="290" rx="16" fill="#faf9f6"/>
+<!-- tree -->
+<rect x="90" y="30" width="100" height="36" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="140" y="53" text-anchor="middle" fill="#71512d">Mul</text>
+<rect x="30" y="110" width="100" height="36" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="80" y="133" text-anchor="middle" fill="#262626">Add</text>
+<rect x="170" y="110" width="100" height="36" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="220" y="133" text-anchor="middle" fill="#262626">Var(atk)</text>
+<rect x="10" y="190" width="70" height="36" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="45" y="213" text-anchor="middle" fill="#262626">Lit(1)</text>
+<rect x="100" y="190" width="70" height="36" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="135" y="213" text-anchor="middle" fill="#262626">Lit(2)</text>
+<path d="M120 66 L 90 108" stroke="#64625c" stroke-width="1.5" fill="none"/>
+<path d="M160 66 L 210 108" stroke="#64625c" stroke-width="1.5" fill="none"/>
+<path d="M65 146 L 50 188" stroke="#64625c" stroke-width="1.5" fill="none"/>
+<path d="M95 146 L 130 188" stroke="#64625c" stroke-width="1.5" fill="none"/>
+<!-- interpreters -->
+<path d="M290 128 L 372 60" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<path d="M290 128 L 372 128" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<path d="M290 128 L 372 196" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="375" y="40" width="90" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="420" y="65" text-anchor="middle" fill="#71512d">calc</text>
+<rect x="375" y="108" width="90" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="420" y="133" text-anchor="middle" fill="#71512d">show</text>
+<rect x="375" y="176" width="90" height="40" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="420" y="201" text-anchor="middle" fill="#71512d">vars</text>
+<path d="M465 60 L 508 60" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M465 128 L 508 128" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M465 196 L 508 196" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="510" y="40" width="170" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="595" y="65" text-anchor="middle" fill="#262626">30</text>
+<rect x="510" y="108" width="170" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="595" y="133" text-anchor="middle" fill="#262626">((1 + 2) * atk)</text>
+<rect x="510" y="176" width="170" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="595" y="201" text-anchor="middle" fill="#262626">Set(atk)</text>
+<text x="595" y="250" text-anchor="middle" fill="#64625c" font-size="13">atk = 10</text>
+</svg>

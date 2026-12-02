@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="230" viewBox="0 0 680 230" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d9d5cc"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="230" rx="16" fill="#faf9f6"/>
+<text x="185" y="30" text-anchor="middle" fill="#71512d" font-size="15">thenV</text>
+<rect x="40" y="52" width="110" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="95.0" y="79.0" text-anchor="middle" fill="#262626" font-size="15">Fine(a)</text>
+<rect x="220" y="52" width="110" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="275.0" y="79.0" text-anchor="middle" fill="#262626" font-size="15">f(a)</text>
+<path d="M150 74 L 217 74" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="185" y="68" text-anchor="middle" fill="#71512d" font-size="14">a</text>
+<rect x="40" y="120" width="110" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="95.0" y="147.0" text-anchor="middle" fill="#b4432f" font-size="15">Flawed</text>
+<rect x="220" y="120" width="110" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="275.0" y="147.0" text-anchor="middle" fill="#b4432f" font-size="15">?</text>
+<path d="M150 142 L 217 142" stroke="#b4432f" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<text x="185" y="138" text-anchor="middle" fill="#b4432f" font-size="14">?</text>
+<line x1="370" y1="30" x2="370" y2="200" stroke="#d9d5cc" stroke-width="1.5"/>
+<text x="520" y="34" text-anchor="middle" fill="#71512d" font-size="15">lift2</text>
+<rect x="410" y="52" width="100" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="460.0" y="79.0" text-anchor="middle" fill="#262626" font-size="15">va</text>
+<rect x="540" y="52" width="100" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="590.0" y="79.0" text-anchor="middle" fill="#262626" font-size="15">vb</text>
+<rect x="410" y="120" width="100" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="460.0" y="147.0" text-anchor="middle" fill="#b4432f" font-size="15">✗</text>
+<rect x="540" y="120" width="100" height="44" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="590.0" y="147.0" text-anchor="middle" fill="#b4432f" font-size="15">✗</text>
+<path d="M460 166 L 460 200" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<path d="M590 166 L 590 200" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<text x="525" y="214" text-anchor="middle" fill="#71512d" font-size="15">✗ + ✗</text>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="200" viewBox="0 0 680 200" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="200" rx="16" fill="#faf9f6"/>
+<text x="30" y="66" fill="#262626">List</text>
+<rect x="130" y="40" width="80" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="170" y="68" text-anchor="middle" fill="#262626">10</text>
+<path d="M210 62 L 228 62" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="230" y="40" width="80" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="270" y="68" text-anchor="middle" fill="#262626">20</text>
+<path d="M310 62 L 328 62" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="330" y="40" width="80" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="370" y="68" text-anchor="middle" fill="#262626">30</text>
+<path d="M410 62 L 428 62" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="430" y="40" width="80" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="470" y="68" text-anchor="middle" fill="#262626">40</text>
+<path d="M510 62 L 528 62" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="530" y="40" width="80" height="44" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/><text x="570" y="68" text-anchor="middle" fill="#262626">50</text>
+<text x="30" y="146" fill="#262626">LazyList</text>
+<rect x="130" y="120" width="80" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/><text x="170" y="148" text-anchor="middle" fill="#71512d">10</text>
+<path d="M210 142 L 228 142" stroke="#d9d5cc" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ad)"/>
+<rect x="230" y="120" width="80" height="44" rx="8" fill="none" stroke="#d9d5cc" stroke-width="1.5" stroke-dasharray="5 5"/><text x="270" y="148" text-anchor="middle" fill="#64625c">?</text>
+<path d="M310 142 L 328 142" stroke="#d9d5cc" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ad)"/>
+<rect x="330" y="120" width="80" height="44" rx="8" fill="none" stroke="#d9d5cc" stroke-width="1.5" stroke-dasharray="5 5"/><text x="370" y="148" text-anchor="middle" fill="#64625c">?</text>
+<path d="M410 142 L 428 142" stroke="#d9d5cc" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ad)"/>
+<rect x="430" y="120" width="80" height="44" rx="8" fill="none" stroke="#d9d5cc" stroke-width="1.5" stroke-dasharray="5 5"/><text x="470" y="148" text-anchor="middle" fill="#64625c">?</text>
+<path d="M510 142 L 528 142" stroke="#d9d5cc" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ad)"/>
+<rect x="530" y="120" width="80" height="44" rx="8" fill="none" stroke="#d9d5cc" stroke-width="1.5" stroke-dasharray="5 5"/><text x="570" y="148" text-anchor="middle" fill="#64625c">?</text>
+</svg>

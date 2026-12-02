@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="220" viewBox="0 0 680 220" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="220" rx="16" fill="#faf9f6"/>
+<path d="M40 70 L 640 70" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M40 160 L 640 160" stroke="#b4432f" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+<text x="20" y="40" fill="#64625c" font-size="13">Right</text>
+<text x="20" y="190" fill="#b4432f" font-size="13">Left</text>
+<g stroke="#262626" stroke-width="1.5" fill="#faf9f6">
+<rect x="110" y="50" width="90" height="40" rx="8"/>
+<rect x="300" y="50" width="90" height="40" rx="8"/>
+<rect x="490" y="50" width="90" height="40" rx="8"/>
+</g>
+<g fill="#262626" text-anchor="middle"><text x="155" y="76">f</text><text x="345" y="76">g</text><text x="535" y="76">h</text></g>
+<path d="M155 90 L 155 150" stroke="#b4432f" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<path d="M345 90 L 345 150" stroke="#b4432f" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<path d="M535 90 L 535 150" stroke="#b4432f" stroke-width="1.5" fill="none" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+<text x="165" y="125" fill="#b4432f" text-anchor="start" font-size="13">Left(e)</text>
+<text x="355" y="125" fill="#b4432f" text-anchor="start" font-size="13">Left(e)</text>
+<text x="545" y="125" fill="#b4432f" text-anchor="start" font-size="13">Left(e)</text>
+</svg>

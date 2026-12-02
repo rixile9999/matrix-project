@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="680" height="250" viewBox="0 0 680 250" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="14">
+<rect width="680" height="250" rx="16" fill="#faf9f6"/>
+<text x="30" y="46" fill="#64625c">fn</text>
+<text x="150" y="46" fill="#64625c">Nil =&gt;</text>
+<text x="240" y="46" fill="#64625c">m :: rest =&gt;</text>
+<line x1="24" y1="60" x2="656" y2="60" stroke="#d9d5cc" stroke-width="1.5"/>
+
+<text x="30" y="100" fill="#262626">doubleAll</text>
+<text x="150" y="100" fill="#71512d">Nil</text>
+<text x="240" y="100" fill="#71512d">m.copy(hp = m.hp * 2)<tspan fill="#262626"> :: </tspan><tspan fill="#64625c">rec(rest)</tspan></text>
+
+<text x="30" y="150" fill="#262626">removeDead</text>
+<text x="150" y="150" fill="#71512d">Nil</text>
+<text x="240" y="150" fill="#71512d">if m.hp &gt; 0 then m<tspan fill="#262626"> :: </tspan><tspan fill="#64625c">rec(rest)</tspan><tspan fill="#71512d"> else </tspan><tspan fill="#64625c">rec(rest)</tspan></text>
+
+<text x="30" y="200" fill="#262626">totalHp</text>
+<text x="150" y="200" fill="#71512d">0</text>
+<text x="240" y="200" fill="#71512d">m.hp<tspan fill="#262626"> + </tspan><tspan fill="#64625c">rec(rest)</tspan></text>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="270" viewBox="0 0 680 270" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="270" rx="16" fill="#faf9f6"/>
+<rect x="40" y="62" width="90" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="85" y="88" text-anchor="middle" fill="#262626">state</text>
+<rect x="40" y="158" width="90" height="40" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="85" y="184" text-anchor="middle" fill="#262626">save</text>
+<path d="M130 86 L 236 112" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M130 174 L 236 150" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="240" y="60" width="200" height="140" rx="10" fill="#faf9f6" stroke="#b4432f" stroke-width="2"/>
+<text x="258" y="90" fill="#64625c" font-size="13">GameState</text>
+<text x="258" y="126" fill="#262626">floor</text>
+<text x="330" y="126" fill="#64625c" text-decoration="line-through">3</text>
+<text x="362" y="126" fill="#b4432f">4</text>
+<text x="258" y="166" fill="#262626">boss</text>
+<circle cx="420" cy="162" r="4" fill="#262626"/>
+<path d="M420 162 L 506 148" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="510" y="100" width="130" height="90" rx="10" fill="#faf9f6" stroke="#b4432f" stroke-width="2"/>
+<text x="526" y="128" fill="#64625c" font-size="13">Monster</text>
+<text x="526" y="164" fill="#262626">hp</text>
+<text x="562" y="164" fill="#64625c" text-decoration="line-through">40</text>
+<text x="600" y="164" fill="#b4432f">15</text>
+</svg>

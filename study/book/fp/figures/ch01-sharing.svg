@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="290" viewBox="0 0 680 290" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+</defs>
+<rect width="680" height="290" rx="16" fill="#faf9f6"/>
+<text x="60" y="76" text-anchor="middle" fill="#262626">a</text>
+<path d="M82 72 L 146 72" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="150" y="52" width="110" height="40" rx="6" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<line x1="212" y1="52" x2="212" y2="92" stroke="#262626" stroke-width="1.5"/>
+<text x="181" y="78" text-anchor="middle" fill="#262626">Orc</text>
+<circle cx="236" cy="72" r="4" fill="#262626"/>
+<path d="M236 72 L 300 118 L 336 134" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+
+<text x="60" y="206" text-anchor="middle" fill="#262626">b</text>
+<path d="M82 202 L 146 202" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="150" y="182" width="110" height="40" rx="6" fill="#faf9f6" stroke="#262626" stroke-width="1.5"/>
+<line x1="212" y1="182" x2="212" y2="222" stroke="#262626" stroke-width="1.5"/>
+<text x="181" y="208" text-anchor="middle" fill="#262626">Imp</text>
+<circle cx="236" cy="202" r="4" fill="#262626"/>
+<path d="M236 202 L 300 156 L 336 140" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+
+<text x="388" y="262" text-anchor="middle" fill="#71512d">rest</text>
+<path d="M388 246 L 388 168" stroke="#71512d" stroke-width="1.5" fill="none" marker-end="url(#ac)"/>
+<rect x="340" y="116" width="110" height="40" rx="6" fill="#faf9f6" stroke="#71512d" stroke-width="2"/>
+<line x1="402" y1="116" x2="402" y2="156" stroke="#71512d" stroke-width="2"/>
+<text x="371" y="142" text-anchor="middle" fill="#262626">Bat</text>
+<circle cx="426" cy="136" r="4" fill="#262626"/>
+<path d="M426 136 L 486 136" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="490" y="116" width="110" height="40" rx="6" fill="#faf9f6" stroke="#71512d" stroke-width="2"/>
+<line x1="552" y1="116" x2="552" y2="156" stroke="#71512d" stroke-width="2"/>
+<text x="521" y="142" text-anchor="middle" fill="#262626">Rat</text>
+<circle cx="576" cy="136" r="4" fill="#262626"/>
+<path d="M576 136 L 620 136" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="640" y="141" text-anchor="middle" fill="#64625c">Nil</text>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="250" viewBox="0 0 680 250" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="14">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="250" rx="16" fill="#faf9f6"/>
+<rect x="24" y="24" width="470" height="202" rx="20" fill="none" stroke="#d9d5cc" stroke-width="1.5"/>
+<text x="44" y="50" fill="#64625c">0 ≤ oil ≤ tank</text>
+<rect x="44" y="96" width="76" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="82" y="118" text-anchor="middle" fill="#262626">(6, 10)</text>
+<rect x="190" y="96" width="76" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="228" y="118" text-anchor="middle" fill="#262626">(4, 10)</text>
+<rect x="340" y="96" width="84" height="34" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="382" y="118" text-anchor="middle" fill="#262626">(10, 10)</text>
+<path d="M122 113 L 186 113" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="154" y="102" text-anchor="middle" fill="#64625c" font-size="13">burn 2</text>
+<path d="M268 113 L 336 113" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<text x="302" y="102" text-anchor="middle" fill="#64625c" font-size="13">pour 6</text>
+<rect x="556" y="96" width="92" height="34" rx="8" fill="none" stroke="#b4432f" stroke-width="1.5"/>
+<text x="602" y="118" text-anchor="middle" fill="#b4432f">(-5, 10)</text>
+<path d="M240 132 C 280 196, 480 196, 552 120" stroke="#b4432f" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+<text x="400" y="204" text-anchor="middle" fill="#b4432f" font-size="13">burn 9</text>
+<text x="494" y="176" text-anchor="middle" fill="#b4432f" font-size="22">✗</text>
+</svg>

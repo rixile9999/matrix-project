@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="210" viewBox="0 0 680 210" font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="15">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#262626"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64625c"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#71512d"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4432f"/></marker>
+</defs>
+<rect width="680" height="210" rx="16" fill="#faf9f6"/>
+<rect x="30" y="86" width="190" height="48" rx="8" fill="none" stroke="#262626" stroke-width="1.5"/>
+<text x="125" y="116" text-anchor="middle" fill="#262626">Maybe[Monster]</text>
+<path d="M220 100 L 296 62" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<path d="M220 120 L 296 158" stroke="#262626" stroke-width="1.5" fill="none" marker-end="url(#ak)"/>
+<rect x="300" y="40" width="170" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="385" y="68" text-anchor="middle" fill="#71512d">Just(Monster)</text>
+<rect x="300" y="136" width="170" height="44" rx="8" fill="none" stroke="#71512d" stroke-width="1.5"/>
+<text x="385" y="164" text-anchor="middle" fill="#71512d">Nope</text>
+<path d="M470 62 L 526 62" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<path d="M470 158 L 526 158" stroke="#64625c" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<text x="534" y="67" fill="#262626">case Just(m)</text>
+<text x="534" y="163" fill="#262626">case Nope</text>
+</svg>
