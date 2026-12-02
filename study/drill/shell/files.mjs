@@ -10,9 +10,11 @@ export const readEvents = (logPath) => {
 	});
 };
 
-// Parsed sets in the given order; missing files are skipped
-export const loadSets = (refs) => refs.filter((r) => existsSync(r.path)).map((r) =>
-	parseSet(readFileSync(r.path, 'utf8'), { id: r.id, fallbackId: basename(r.path).replace(/\.md$/, '') }));
+// Parsed sets in the given order. An item is a file reference { id, path } (a missing file is skipped) or an already parsed set.
+export const loadSets = (refs) => refs.flatMap((r) => {
+	if (Array.isArray(r.cards)) return [{ needs: [], lang: '', format: 'code', ...r }];
+	return existsSync(r.path) ? [parseSet(readFileSync(r.path, 'utf8'), { id: r.id, fallbackId: basename(r.path).replace(/\.md$/, '') })] : [];
+});
 
 export const appendLines = (logPath, lines) => {
 	const lead = existsSync(logPath) && statSync(logPath).size && !readFileSync(logPath, 'utf8').endsWith('\n') ? '\n' : '';

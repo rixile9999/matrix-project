@@ -26,6 +26,7 @@ object Main {
   var catalogue: Option[Catalogue] = None
   var cards = Vector.empty[CardView]
   var sessionId = ""
+  var progressSeq = 0
   var timer = 0
   var ticker = 0
   var gradeAbort: Option[dom.AbortController] = None
@@ -43,11 +44,16 @@ object Main {
   def dispatch(msg: Tea.Msg, install: ()=>Unit = ()=>()): Unit = {
     val result=Tea.update(model,msg,now)
     if(result.model!=model){
+      val before=ProgressRules.historyOf(model)
       val area=stage.querySelector("textarea")
       val selection=if(area!=null && dom.document.activeElement==area){
         val a=area.asInstanceOf[dom.html.TextArea];Some((a.getAttribute("aria-label"),a.selectionStart,a.selectionEnd))
       }else None
       install();model=result.model
+      model.screen match {
+        case Tea.Active(r) if ProgressRules.due(before,ProgressRules.historyOf(model))=>postProgress(r)
+        case _=>()
+      }
       msg match {
         case Tea.Ui(_,_,Tea.Edit(_)) =>
           // Keep the real input node alive for caret position, IME composition and undo.
@@ -120,6 +126,17 @@ object Main {
     val e = dom.document.createElement(tag).asInstanceOf[dom.html.Element]
     e.className = cls; e.textContent = text; e
   }
+  // Text between a pair of backticks becomes a <code> node; never markup.
+  def withCode(e: dom.Element, text: String): dom.html.Element = {
+    val parts=text.split("`",-1)
+    parts.zipWithIndex.foreach{(p,i)=>
+      val closed=i<parts.length-1
+      if(i%2==1 && closed && p.nonEmpty)e.appendChild(el("code","",p))
+      else if(i%2==1)e.appendChild(dom.document.createTextNode("`"+p+(if(closed)"`" else "")))
+      else if(p.nonEmpty)e.appendChild(dom.document.createTextNode(p))
+    }
+    e.asInstanceOf[dom.html.Element]
+  }
   def append(parent: dom.Element, children: dom.Node*): Unit = children.foreach(parent.appendChild)
   def clear(e: dom.Element): Unit = while (e.firstChild != null) e.removeChild(e.firstChild)
   def button(label: String)(action: => Unit): dom.html.Button = {
@@ -160,7 +177,7 @@ object Main {
         check.onchange=(_:dom.Event)=>dispatch(Tea.Ui(epoch,revision,Tea.Select(set.id,check.checked)))
         val label=el("label","set-option");append(label,check,el("span","",set.id.drop(group.length+1)),el("small","",t(s"${set.count} cards · ${set.due} due",s"${set.count}장 · 복습 ${set.due}장")))
         val details=el("details","card-status");append(details,el("summary","",t("Card status","카드별 상태")))
-        set.cards.foreach { card => val row=el("div","status-row");append(row,el("span","",card.title),el("span","",statusName(card.status)),
+        set.cards.foreach { card => val row=el("div","status-row");append(row,withCode(el("span"),card.title),el("span","",statusName(card.status)),
           el("span","",if(card.due.isEmpty)t("Not scheduled","일정 없음") else (if(card.dueNow)t("Due · ","복습 차례 · ")else "")+card.due));append(details,row) }
         append(field,label,details)
       };append(stage,field)
@@ -172,14 +189,21 @@ object Main {
     case Tea.NoChoices()=>Vector.empty
     case Tea.Choice(id,yes,tail)=>(if(yes)Vector(id)else Vector.empty)++selectedIds(tail)
   }
-  def history(h: History): Vector[Attempt] = h match {case End()=>Vector.empty;case Entry(a,t)=>a+:history(t)}
+  def attemptsJson(h: History): js.Array[js.Dynamic] = Wire.attempts(h,i=>{val c=cards(i.toInt);Wire.CardInfo(c.id,c.kind=="review",BigInt(c.lines))}).map {a=>
+    js.Dynamic.literal(card=a.card,ok=a.ok,judge=a.judge,auto=a.auto,changed=a.changed,answer=a.answer,reason=a.reason,
+      ms=a.ms.toDouble,shownMs=a.shownMs.toDouble,over=a.over)
+  }.toJSArray
   def encode(data: Tea.SaveData): String = {
-    val attempts=history(data.history).reverse.map {a=>val c=cards(a.card.toInt)
-      js.Dynamic.literal(card=c.id,ok=if(a.ok)1 else 0,judge=Vector("auto","agent","self")(a.judge),auto=a.judge==0,
-        answer=a.answer,reason=a.reason,ms=a.ms.toDouble,shownMs=a.shown.toDouble,over=c.kind=="review" && a.ms>BigInt(c.lines)*10000)
-    }.toJSArray
+    val attempts=attemptsJson(data.history)
     js.JSON.stringify(js.Dynamic.literal(sessionId=sessionId,startedAt=new js.Date(data.started.toDouble).toISOString(),
       endedAt=new js.Date(data.ended.toDouble).toISOString(),secPerLine=data.speed.toDouble/1000,attempts=attempts))
+  }
+  // Fire and forget: the next snapshot and the final save carry everything, so a failure is ignored.
+  def postProgress(r: Tea.Run): Unit = {
+    progressSeq+=1
+    val body=js.JSON.stringify(js.Dynamic.literal(sessionId=sessionId,seq=progressSeq,startedAt=new js.Date(r.started.toDouble).toISOString(),
+      at=new js.Date().toISOString(),secPerLine=r.state.base.speed.toDouble/1000,attempts=attemptsJson(r.state.base.history)))
+    request("/api/session/progress",Some(body)).onComplete(_=>())
   }
   def execute(effect: Tea.Effect): Unit = effect match {
     case Tea.NothingToDo()=>()
@@ -201,10 +225,10 @@ object Main {
             val groups=parsed.map(_.set).distinct
             val deck=parsed.zipWithIndex.reverse.foldLeft[Deck](Empty()){case(tail,(c,i))=>
               More(Card(BigInt(i),BigInt(groups.indexOf(c.set)),if(c.kind=="new")BigInt(3)else BigInt(1),0,
-                if(c.kind=="new")0 else 2,1,0,0,BigInt(c.lines)),tail)
+                if(c.kind=="new")Unseen()else Waiting(),1,0,0,BigInt(c.lines)),tail)
             }
             val id=js.Dynamic.global.crypto.randomUUID().asInstanceOf[String]
-            dispatch(Tea.SessionLoaded(epoch,deck,BigInt((speed*1000).toLong)),()=>{cards=parsed;sessionId=id})
+            dispatch(Tea.SessionLoaded(epoch,deck,BigInt((speed*1000).toLong)),()=>{cards=parsed;sessionId=id;progressSeq=0})
           }catch{case _:Throwable=>dispatch(Tea.SessionError(epoch,true))}
         case Failure(_)=>dispatch(Tea.SessionError(epoch,false))
       }
@@ -240,14 +264,26 @@ object Main {
       t("Attempts","시도")->stats.attempts.toString).foreach{(label,value)=>val n=el("div","num");append(n,el("b","",value),el("span","",label));append(row,n)}
     append(stage,row)
   }
+  // The learner's answer beside the reference; `verdict` tints the answer when it is known.
+  def comparison(answer: String, code: String, verdict: Option[Boolean]): dom.html.Element = {
+    val cmp=el("div","cmp")
+    Vector((t("Your answer","내 답"),answer,verdict.map(ok=>if(ok)"good"else"bad").getOrElse("")),(t("Reference","카드"),code,"")).foreach{(label,text,cls)=>
+      val part=el("div",cls);append(part,el("small","",label),el("pre","",text));append(cmp,part)}
+    cmp
+  }
   def renderSession(r: Tea.Run, view: Tea.View): Unit = {
     val b=r.state.base
     b.phase match {
-      case Showing() | Answering() | Grading() | SelfJudging()=>
+      case Showing() | Reviewing(_) | Answering() | Grading() | SelfJudging()=>
         val c=cards(b.active.toInt);val article=el("article","card")
-        append(article,el("h1","",c.title));if(c.prompt.nonEmpty)append(article,el("p","prompt",c.prompt))
+        append(article,withCode(el("h1"),c.title));if(c.prompt.nonEmpty)append(article,withCode(el("p","prompt"),c.prompt))
         b.phase match{
-          case Showing()=>val pre=el("pre");append(pre,el("code","",c.code));append(article,pre);append(hint,control(view.continue,t("Continue","계속")))
+          case Showing() | Reviewing(_)=>
+            view.feedback match {
+              case Tea.Verdict(_,_,answer,_,ok,_,true,_,_)=>append(article,comparison(answer,c.code,Some(ok)))
+              case _=>val pre=el("pre");append(pre,el("code","",c.code));append(article,pre)
+            }
+            append(hint,control(view.continue,t("Continue","계속")))
           case Answering()=>
             val area=el("textarea").asInstanceOf[dom.html.TextArea];area.rows=8;area.spellcheck=false;area.value=r.draft
             area.setAttribute("aria-label",c.title);area.setAttribute("autocapitalize","off")
@@ -257,9 +293,7 @@ object Main {
           case Grading()=>append(article,el("p","quiet",t("Grading…","채점 중…")))
           case SelfJudging()=>
             append(article,el("p","prompt",t("Grader unavailable. Compare and judge your answer.","채점기를 사용할 수 없어. 답을 비교해서 판단해줘.")))
-            val cmp=el("div","cmp")
-            Vector(t("Your answer","내 답")->b.answer,t("Reference","카드")->c.code).foreach{(label,code)=>val part=el("div");append(part,el("small","",label),el("pre","",code));append(cmp,part)}
-            append(article,cmp);append(hint,control(view.no,t("Incorrect","틀림")),control(view.yes,t("Correct","맞음")))
+            append(article,comparison(b.answer,c.code,None));append(hint,control(view.no,t("Incorrect","틀림")),control(view.yes,t("Correct","맞음")))
           case _=>()
         }
         append(stage,article)
@@ -273,15 +307,14 @@ object Main {
       case Ready()=>()
     }
     view.feedback match{
-      case Tea.Verdict(card,serial,answer,original,ok,reason,yes,no)=>
+      case Tea.Verdict(card,serial,answer,original,ok,reason,review,yes,no)=>
         val feedback=el("aside","decision");feedback.id="decision";feedback.setAttribute("aria-live","polite")
-        append(feedback,el("small","",t(s"Previous answer · #$serial",s"직전 답 · ${serial}번째 시도")))
+        if(!review)append(feedback,el("small","",t(s"Previous answer · #$serial",s"직전 답 · ${serial}번째 시도")))
         val verdict=el("div",if(ok)"verdict yes"else"verdict no")
-        append(verdict,el("b","",if(ok)t("Correct","맞음")else t("Incorrect","틀림")),el("span","",cards(card.toInt).title));append(feedback,verdict)
+        append(verdict,el("b","",if(ok)t("Correct","맞음")else t("Incorrect","틀림")));if(!review)append(verdict,withCode(el("span"),cards(card.toInt).title));append(feedback,verdict)
         if(reason.nonEmpty)append(feedback,el("p","",(if(ok!=original)t("Original reason: ","원래 판정 이유: ")else "")+reason))
-        val detail=el("details");append(detail,el("summary","",t("Submitted answer","제출한 답")),el("pre","",answer))
-        append(feedback,detail,control(yes,t("Change to correct","맞음으로 수정")),control(no,t("Change to incorrect","틀림으로 수정")),
-          el("small","",t("Locks when you type the next answer, continue, end, or save.","다음 답 입력·카드 넘기기·종료·저장 시 확정돼.")))
+        if(!review){val detail=el("details");append(detail,el("summary","",t("Submitted answer","제출한 답")),el("pre","",answer));append(feedback,detail)}
+        append(feedback,if(ok)control(no,t("Change to incorrect","틀림으로 수정"))else control(yes,t("Change to correct","맞음으로 수정")))
         append(stage,feedback)
       case Tea.NoFeedback()=>()
     }

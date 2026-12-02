@@ -27,6 +27,8 @@ flowchart LR
 | `shared/Tea.scala` | Model·Msg·Effect·update·present. 선택·초안·언어·요청 식별·저장 스냅샷의 단일 소유자 / sole application-state owner |
 | `browser/Main.scala` | JSON 입력 검사, DOM 표시, 효과 실행. `dispatch`만 update의 결과를 설치 / boundary adapter; only dispatch installs update results |
 | `browser/CoachRules.scala` | 화면이 쓰는 일반 순수 함수(노트 링크·상태 단어, 모델 변경 뒤 강도, 막힘 분류). 증명 없음, 브라우저 검사로 확인 / plain pure screen decisions (note link and word, effort after a model change, stuck routing); not proved, covered by browser checks |
+| `shared/Wire.scala` | 요청 본문의 시도 목록(필드별 결정). 증명 목록 밖 / attempts of the request bodies, every field decided here; outside the proof list |
+| `browser/ProgressRules.scala` | 세션의 시도가 바뀌었을 때만 진행 스냅샷을 보내는 일반 순수 함수. 증명 없음, 브라우저 검사로 확인 / plain pure decision of when a progress snapshot is posted; not proved, covered by the browser checks |
 | `verification/Laws.scala`, `TeaLaws.scala` | 실제 코어·앱의 보존 법칙 / universal laws over actual runtime source |
 | `../coach/rules.mjs` | 서버의 결정(판정·기록·제출·목표·노트 행선지·책 합치기)은 증명 없이 일반 순수 함수와 표 테스트 / the server's decisions are plain pure functions with table tests, not proved |
 
@@ -46,12 +48,23 @@ node drill.mjs                         # http://127.0.0.1:4610
 node frontend/build.mjs                # Stainless → Scala.js (browser), -Werror
 node frontend/verification/mutations.mjs # broken copies must yield counterexamples; parallel, reruns only what changed (--all, --jobs N)
 pnpm -C frontend test                  # real Chrome boundary integration
+node frontend/properties.mjs           # session rules on generated sessions (--walks N, --seed S, --only I, --mutants)
 node --test drill/test/                # unverified Node logic and boundaries
 ```
 
 코치 서버의 결정 규칙은 `../coach/rules.mjs`의 일반 함수라 `node --test coach/test/`에 빌드가 필요 없다. `drill.mjs`는 시작할 때 브라우저 산출물만 확인한다. 시작 시 소스·산출물 해시가 바뀌면 다시 검증·빌드한다. invalid·unknown·컴파일 오류가 있으면 새 산출물을 발행하지 않는다. `stainless.conf`는 조건별 검증 시간을 제한하며 시간 초과도 통과로 취급하지 않는다.
 
 The coach server's decision rules are plain functions in `../coach/rules.mjs`, so `node --test coach/test/` needs no build; `drill.mjs` checks only the browser artifact at start. Startup verifies and rebuilds changed source/artifact hashes. Invalid or unknown conditions and compiler errors block publication. Per-condition timeout is not treated as success.
+
+## 세션 규칙 / Session rules
+
+증명은 메시지 순서(늦은·중복·낡은 사건이 상태를 바꾸지 못함)에만 쓴다. 세션이 진행되는 규칙(다음 카드, 복습 화면, 판정 수정, 정답 인정)은 `properties/`의 성질로, `Tea.update`만으로 시드에서 생성한 수천 세션의 모든 상태에서 확인한다. 성질 22개에 변이가 하나씩 있고 실행은 그 변이에서 실패해야 한다(`--mutants`).
+
+Proofs cover message ordering only (a late, duplicate or stale event cannot change the state). The rules of how a session proceeds are properties in `properties/`, evaluated on every state of thousands of sessions generated from a seed and driven only through `Tea.update`; 22 properties, one mutant each, which the run must fail on (`--mutants`). The run needs no Stainless.
+
+복습 화면은 단계 `Reviewing(pick)`이고 카드 단계는 `Unseen`·`MustShow`·`Waiting`·`Learned` 열거형이라, 존재할 수 없는 조합은 타입이 막는다. 요청 본문의 시도 목록은 `shared/Wire.scala`(일반 Scala, 증명 목록 밖)가 만들고 `node properties.mjs --wire <dir>`가 생성한 세션의 본문을 파일로 쓴다. `--trace <file>`은 학습자에게 보이는 상태를 걸음마다 찍어 리팩터 전후가 같음을 비교한다.
+
+The review screen is the phase `Reviewing(pick)` and a card's stage is an enumeration, so combinations that cannot exist are not representable. `shared/Wire.scala` (plain Scala, outside the proof list) builds the attempts of both request bodies; `node properties.mjs --wire <dir>` writes the bodies of generated sessions, and `--trace <file>` prints what the learner can observe at every step so a refactor can be compared byte for byte.
 
 ## 정적 보장 / Static guarantees
 
@@ -61,6 +74,7 @@ The coach server's decision rules are plain functions in `../coach/rules.mjs`, s
 - 채점·저장 Effect는 반환된 상태의 카드·답·요청과 일치 / issued effects match the resulting state.
 - 저장 중 중복 저장 요청 차단, 재시도 데이터 고정 / no concurrent save effect, frozen retry payload.
 - 언어 변경은 학습 상태·초안·타이머 기준을 보존 / language changes preserve the session, draft and timing origin.
+- 세션 진행 규칙(복습 화면·판정 고르기·다음 카드·정답 인정 횟수)은 증명하지 않고 생성한 세션으로 확인한다 / session rules (review screen, pick, next card, credits) are not proved but checked on generated sessions (see below).
 - 빈 선택에서 시작 불가, 제출·넘기기·수정·저장 버튼의 활성 조건 / start and session control eligibility.
 - 남의 리뷰 파일은 쓰거나 다시 채점하지 않고, 판정 못 한 실행은 아무것도 쓰지 않으며, `reviewed` 줄은 답마다 한 번 / a foreign review is never written, an unavailable run writes nothing, one `reviewed` line per answer.
 - 새 제출만 파일을 쓰고(반복·같은 ID 재시도는 쓰지 않음), `answered`는 한 번만 / only a new submission writes a file; `answered` at most once.
@@ -69,9 +83,9 @@ The coach server's decision rules are plain functions in `../coach/rules.mjs`, s
 - 하위 문제는 요청·걸러내기·모범답안 통과·stub 실패가 모두 참일 때만 게시 / a child is published only if requested, screened, its solution passed and its stub failed.
 - 제출 응답의 다음 문제·목표 상태를 화면이 받고, 다음 버튼은 부모를 그대로 되살림 / a submit reply carries the next problem and goal status, and Next restores the parent as left.
 
-정확한 코드 발췌와 남겨 둔 검사는 [VERIFICATION.md](VERIFICATION.md)에 있다. 다음 에이전트의 작업 절차는 [verify-study-tea 스킬](../.agents/skills/verify-study-tea/SKILL.md)을 따른다.
+무엇을 어떤 방법으로 검증하고 어떤 테스트를 생략했는지는 [VERIFICATION.md](VERIFICATION.md)에 있다. 다음 에이전트의 작업 절차는 [verify-study-tea 스킬](../.agents/skills/verify-study-tea/SKILL.md)을 따른다.
 
-See [VERIFICATION.md](VERIFICATION.md) for contract excerpts and retained tests, and the [verify-study-tea skill](../.agents/skills/verify-study-tea/SKILL.md) for the maintenance workflow.
+See [VERIFICATION.md](VERIFICATION.md) for what is verified by which method and which tests are left out, and the [verify-study-tea skill](../.agents/skills/verify-study-tea/SKILL.md) for the maintenance workflow.
 
 ## 경계 / Trust boundary
 
@@ -91,9 +105,9 @@ Stainless, its solver, compilers and runtimes are trusted. Verification and brow
 
 `/learn` uses a separate pure TEA state (`Coach.scala`) and browser interpreter (`CoachUI.scala`). It supports provider, model and effort selection (the catalogue comes from the server; a recommended pair is marked and the choice is kept per provider in `localStorage`), chat, verified smaller problems, parent restoration, answer submission and archived examples. Draft-save/attachment buttons are removed; Tab/Shift+Tab indent/outdent answers. Coach laws verify that the chosen agent travels with every request and cannot change mid-request, stale-response rejection, duplicate-request suppression, parent restoration and separation of chat from submission. CLI/file/browser wiring remains integration-tested.
 
-전체 공유 Scala 검증은 659/659 valid, invalid·unknown 0. Chrome 검사는 암기 4개와 코치·노트·작성 이력·제출 피드백·채점 표시·다음 단계 8개다. 제출 뒤 서버가 준 `verdict`·`grade`를 답안 옆에 한 단어와 출력으로 보여 주며, 피드백·채팅은 이를 지우지 않는다. 같은 문제를 가리키는 “모르겠어” 응답(문법 예제)은 하위 문제로 내려가지 않는다. 문제를 열기 전에는 복습할 카드·노트를 알린다(강제 아님). [연결·저장 범위](../coach/README.md)를 참고한다. 생성 문제의 교육적 정확성은 증명하지 않는다. 기존 미검증 제안(`.proposal.md`)은 답안을 별도 파일로 제출할 수 있으며 검증·채점 여부는 바뀌지 않는다. 새 하위 문제는 실행 검증을 통과해야만 정식 문제로 게시된다.
+전체 공유 Scala 검증은 692/692 valid, invalid·unknown 0. Chrome 검사는 암기 4개와 코치·노트·작성 이력·제출 피드백·채점 표시·다음 단계 8개다. 제출 뒤 서버가 준 `verdict`·`grade`를 답안 옆에 한 단어와 출력으로 보여 주며, 피드백·채팅은 이를 지우지 않는다. 같은 문제를 가리키는 “모르겠어” 응답(문법 예제)은 하위 문제로 내려가지 않는다. 문제를 열기 전에는 복습할 카드·노트를 알린다(강제 아님). [연결·저장 범위](../coach/README.md)를 참고한다. 생성 문제의 교육적 정확성은 증명하지 않는다. 기존 미검증 제안(`.proposal.md`)은 답안을 별도 파일로 제출할 수 있으며 검증·채점 여부는 바뀌지 않는다. 새 하위 문제는 실행 검증을 통과해야만 정식 문제로 게시된다.
 
-All shared Scala: 659/659 valid, zero invalid/unknown. Chrome coverage: four recall checks and eight coach/note/work-history/submission/grading/next-step integration checks. After a submit the server's `verdict` and `grade` show beside the answer as one word plus the output; feedback and chat never erase them. An "I don't know" reply for the same problem (a syntax example) is not a descent into a child. Before a problem is open, due cards and notes are nudged, never enforced. See [adapter and persistence boundaries](../coach/README.md). Generated problem quality is not proved. Existing unverified proposals (`.proposal.md`) accept separate answer files without implying verification or grading; a new smaller problem becomes a regular problem only after execution-based verification.
+All shared Scala: 692/692 valid, zero invalid/unknown. Chrome coverage: four recall checks and eight coach/note/work-history/submission/grading/next-step integration checks. After a submit the server's `verdict` and `grade` show beside the answer as one word plus the output; feedback and chat never erase them. An "I don't know" reply for the same problem (a syntax example) is not a descent into a child. Before a problem is open, due cards and notes are nudged, never enforced. See [adapter and persistence boundaries](../coach/README.md). Generated problem quality is not proved. Existing unverified proposals (`.proposal.md`) accept separate answer files without implying verification or grading; a new smaller problem becomes a regular problem only after execution-based verification.
 
 ## Markdown·학습 노트 / Markdown and study notes
 

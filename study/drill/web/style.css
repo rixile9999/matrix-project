@@ -68,6 +68,8 @@ pre code { font: inherit; }
 
 .card h1:has(+ .prompt) { margin-bottom: 10px; }
 .prompt { margin: 0 0 20px; max-width: 58ch; color: var(--dim); font-size: 14px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+h1 code { font: .78em var(--mono); font-weight: 500; letter-spacing: 0; background: rgba(236, 235, 230, .07); padding: 1px 8px; border-radius: 6px; }
+.status-row code { font: 12px var(--mono); color: var(--ink); }
 .prompt code, .verdict span code { font: 13px var(--mono); color: var(--ink); background: rgba(236, 235, 230, .07); padding: 1px 6px; border-radius: 5px; }
 .quiet.grading { animation: breathe 1.4s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .35; } }

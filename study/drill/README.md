@@ -16,7 +16,7 @@ const { url, close } = await startDrill({ sets: [{ id, path }], logPath, answers
 ## 인수
 | 인수 | 내용 |
 |---|---|
-| `sets` | 카드 세트. 넘긴 세트가 곧 켜진 세트다. 순서가 우선순위 |
+| `sets` | 카드 세트. 넘긴 세트가 곧 켜진 세트다. 순서가 우선순위. 항목은 파일 참조 `{id, path}` 또는 이미 파싱한 세트 `{id, needs, lang, format, cards:[{n, title, prompt, code}]}`. 배열 또는 요청마다 다시 부르는 함수 |
 | `logPath` | 기록 파일. `event: "drilled"` 줄만 읽고 쓴다 |
 | `answersDir` | 답 원문을 남길 폴더 (`YYYY-MM-DD.drill.md`) |
 | `policy` | 간격, 하루 상한, 끼우는 장수, 시간 조절 (`core/policy.mjs`) |
@@ -25,6 +25,7 @@ const { url, close } = await startDrill({ sets: [{ id, path }], logPath, answers
 | `grader` | 채점기 명령, 제한시간, 프롬프트 파일 |
 | `stamp` | 세트 id를 받아 기록 줄에 덧붙일 필드를 돌려주는 함수 |
 | `onSessionEnd` | 기록을 쓴 뒤 부르는 함수 |
+| `eventOf` | `(줄) => 줄`. 기록에 덧붙이기 직전 모든 줄(최종 저장과 청소 모두)에 적용한다. `set`을 유지해야 한다. 저장의 중복 방지가 `sessionId`와 `set`으로 줄을 맞춘다 |
 
 ## 페이지에서 선택
 
@@ -67,11 +68,23 @@ node --test drill/test/       # 미검증 Node 계층
 pnpm -C frontend test        # 실제 브라우저 경계
 ```
 
+## 진행 저장과 청소
+
+`POST /api/session/progress`는 세션의 전체 스냅샷을 받는다. 본문: `{sessionId, seq, startedAt, at, secPerLine, attempts[]}` (`attempts`는 최종 저장과 같은 모양, `changed` 포함). 응답은 모두 200이다: `{ok:true}` 저장, `{ok:true, stale:true}` `seq`가 저장된 값 이하라 바뀐 것 없음, `{ok:true, closed:true}` 이미 기록에 쓴 세션이라 바뀐 것 없음. 형식이 틀리면 400. 스냅샷은 임시 파일에 쓴 뒤 이름을 바꿔 `<answersDir>/.sessions/<sessionId>.journal.json`에 둔다(영수증 `<sessionId>.json` 옆).
+
+최종 저장(`POST /api/session`)은 지금까지와 같고, 끝나면 그 세션의 저널을 지운다. 최종 본문이 저널보다 앞선다.
+
+청소(sweep): 서버 시작, `GET /api/sets`, `GET /api/session`에서 열린 저널을 모두 최종 저장과 똑같이 기록에 쓴다(`endedAt`은 스냅샷의 `at`, 모든 `drilled` 줄에 `unfinished: true`). 그 뒤 닫고, 쓴 것이 있으면 `onSessionEnd`를 한 번 부른다. 한계: 세션은 한 번에 하나다. 다른 탭에서 카드 목록을 열면 다른 곳에서 진행 중인 세션이 닫히고, 그 세션의 이후 저장은 거부된다(최종 저장은 409, 진행 저장은 `closed`).
+
+Sweep: on start, `GET /api/sets` and `GET /api/session`, every open journal is written to the log as a final save of that snapshot would be, with `unfinished: true`, then closed; `onSessionEnd` runs once if anything was written. One session at a time: opening the card list in another tab closes a session still running elsewhere, and that session's later saves are refused.
+
+`changed`: 시도에 `changed: true`가 있으면 마지막 판정이 첫 판정과 다르다. `judge`는 첫 판정자 그대로다. 기록(`drilled`)에는 참일 때만 쓰고, 답 파일 제목에는 ` · 수정`이 붙는다.
+
 ## 자동 판정과 수정
 
-브라우저 사건은 `Tea.update`로 모이고, 공유 Scala `Core.grade`가 판정을 반영하고 자동 진행한다. `Tea.present`가 버튼 대상·활성 조건을 만들며, HTTP·타이머는 경계 계층에서 실행한다. 채점 불가일 때만 `Core.selfJudge`로 직접 판정한다. `Core.correct`는 직전 판정 전 상태에서 다시 계산하며 시도 횟수를 보존한다. 수정은 시도 번호와 지정한 맞음/틀림에만 적용하며, 다음 답 입력·카드 넘기기·세션 종료 때 수정 기회를 닫고, 마지막 판정은 8초 뒤 저장한다. 학습 횟수·이력·판정 수정 규칙은 실제 런타임 소스로 검증한다.
+맞으면 자동으로 다음 카드로 간다. 틀리면 그 카드의 화면(`Reviewing`)에 머물러 내 답과 카드를 나란히 보여 주고, 판정 고르기는 표시만 바꾸며 `계속`이나 세션 종료에서 확정한다. 이 화면에는 마감이 없다. 고친 판정은 첫 판정자를 유지하고 `changed`로 표시한다. 채점기를 못 부를 때만 학습자가 첫 판정을 한다. 마지막 판정은 8초 뒤 저장한다. 이 규칙들은 `node frontend/properties.mjs`가 무작위 세션에서 확인한다.
 
-The pure TEA update owns application state and issues effect values; its view binds eligible controls to messages. The shared Scala core applies grades, advances automatically, and preserves the attempt count when correcting the last verdict. Self-judgment is needed only when grading is unavailable. Correction explicitly sets one identified attempt’s verdict; repeated requests are idempotent. Typing the next answer, continuing a card, or ending the session commits it. The final result saves after eight seconds.
+A correct verdict advances by itself. An incorrect one stays on that card's review screen (`Reviewing`), with the answer beside the reference and no deadline; picking a verdict there only changes the display, and Continue or ending the session applies it. A changed verdict keeps its first judge and is marked `changed`. `node frontend/properties.mjs` checks these rules on generated sessions.
 
 저장 재시도는 같은 UUID와 본문을 사용한다. 서버는 중복 저장을 건너뛰며, 같은 ID의 다른 본문은 409로 거부한다. 로그 저장 후 답 원문 저장이 실패하면 재시도로 빠진 부분을 복구한다. 파일시스템 전원 장애에 대한 원자적 트랜잭션 보장은 아니다.
 

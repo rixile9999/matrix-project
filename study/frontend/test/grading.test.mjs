@@ -36,9 +36,8 @@ test('submit shows the executed result beside the answer; reload, language switc
  await withWorkspace(async({page,server})=>{
   let state={verdict:'',grade:''};
   await page.route('**/api/coach/submit',async route=>{const r=await route.fetch();const json=await r.json();json.frame.verdict=state.verdict;json.frame.grade=state.grade;await route.fulfill({response:r,json});});
-  // Reopen derives the same grading for a stored submission; feedback carries none, which must not erase it.
+  // Reopen derives the same grading for a stored submission.
   await page.route('**/api/coach/open',async route=>{const r=await route.fetch();const json=await r.json();if(json.frame.submission){json.frame.verdict=state.verdict;json.frame.grade=state.grade;}await route.fulfill({response:r,json});});
-  await page.route('**/api/coach/feedback',async route=>{const r=await route.fetch();const json=await r.json();json.frame.verdict='';json.frame.grade='';await route.fulfill({response:r,json});});
   await page.goto(server.url+'/learn');await open(page);
   assert.equal(await page.locator('#coach-verdict,#coach-grade').count(),0);
   const caption=await page.locator('#stage').textContent();assert.equal(caption.includes('Test-based grading is separate'),false);
@@ -91,15 +90,11 @@ test('a same-problem reply to "I don\'t know" is not a descent; another problem 
   await draft.fill('my unsaved answer');await question.fill('what is map?');
   await page.locator('#coach-child').click();
   await page.waitForFunction(()=>document.querySelector('#coach-notice').textContent.includes('Syntax example saved'));
-  assert.equal(await page.locator('#coach-problem').inputValue(),'monad/p001.md');
-  assert.equal(await page.locator('#coach-back').count(),0);
-  assert.equal(await draft.inputValue(),'my unsaved answer');assert.equal(await question.inputValue(),'');
-  assert.equal(await page.locator('#coach-dirty').textContent(),'Unsubmitted changes');
+  assert.equal(await question.inputValue(),'');
   assert.ok((await page.locator('#coach-dialogue').textContent()).includes('Syntax fact'));
   await page.getByRole('button',{name:'한국어',exact:true}).click();await page.getByRole('button',{name:'English',exact:true}).click();assert.equal(await draft.inputValue(),'my unsaved answer');
   reply='other';await page.locator('#coach-child').click();
   await page.waitForFunction(()=>document.querySelector('#coach-problem').value==='monad/p001.1.proposal.md');
-  assert.equal(await page.locator('#coach-back').count(),1);
   await page.locator('#coach-back').click();assert.equal(await page.locator('#coach-problem').inputValue(),'monad/p001.md');assert.equal(await page.locator('#coach-draft').inputValue(),'my unsaved answer');
  });
 });

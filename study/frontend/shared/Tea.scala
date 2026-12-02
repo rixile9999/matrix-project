@@ -117,8 +117,8 @@ object Tea {
     case LoadingCatalogue() | LoadingSession() => false
     case _ => true
   }
-  def mayEnd(p: Phase): Boolean = p==Showing() || p==Answering() || p==SelfJudging()
-  def mayCorrect(p: Phase): Boolean = p==Showing() || p==Answering() || p==Complete()
+  def mayEnd(p: Phase): Boolean = p==Showing() || isReviewing(p) || p==Answering() || p==SelfJudging()
+  def mayCorrect(p: Phase): Boolean = p==Showing() || isReviewing(p) || p==Answering() || p==Complete()
   def deadline(r: Run): BigInt = {
     require(runValid(r))
     val b=r.state.base
@@ -175,6 +175,11 @@ object Tea {
       case _=>true
     }
   }
+  // The pick of the review screen becomes that attempt's verdict, exactly as a correction made at once would.
+  def applyPick(r: Run, at: BigInt): State = {
+    require(runValid(r) && isReviewing(r.state.base.phase) && at>=0)
+    Core.commit(Core.correct(r.state,Core.heldSerial(r.state),true,at))
+  }.ensuring(s=>Core.valid(s))
   def act(m: Model, action: Action, at: BigInt): Transition = {
     require(valid(m) && at>=0)
     action match {
@@ -198,16 +203,21 @@ object Tea {
             case Edit(answer) if b.phase==Answering() =>
               // Typing does not replace the screen's controls or invalidate its input element.
               Transition(m.copy(screen=Active(r.copy(state=Core.commit(r.state),draft=answer,quitAsked=false))),NothingToDo())
-            case Continue() => move(m,r,Core.shown(r.state,at))
+            case Continue() => move(m,r,b.phase match {
+              case Reviewing(true) => applyPick(r,at)
+              case _ => Core.shown(r.state,at)
+            })
             case Submit() if b.phase==Answering() =>
               val next=Core.submit(r.state,r.draft,at)
               val ticket=m.revision+1
               Transition(changed(m,Active(r.copy(state=next,draft="",quitAsked=false,request=ticket))),
                 AskGrader(m.epoch,ticket,next.base.serial,b.active,r.draft))
             case Judge(ok) => move(m,r,Core.selfJudge(r.state,ok,at))
+            case Correct(serial,ok) if isReviewing(b.phase) =>
+              if(serial==Core.heldSerial(r.state) && Reviewing(ok)!=b.phase)Transition(changed(m,Active(r.copy(state=r.state.copy(base=b.copy(phase=Reviewing(ok)))))),NothingToDo())else idle(m)
             case Correct(serial,ok) => move(m,r,Core.correct(r.state,serial,ok,at))
             case EndSession() if mayEnd(b.phase) =>
-              if(r.quitAsked)move(m,r,Core.quit(r.state,at))
+              if(r.quitAsked)move(m,r,Core.quit(if(b.phase==Reviewing(true))applyPick(r,at)else r.state,at))
               else Transition(changed(m,Active(r.copy(quitAsked=true))),NothingToDo())
             case Save() => save(m,r,at)
             case Expire() if deadline(r)>=0 && at>=deadline(r) =>
@@ -303,7 +313,7 @@ object Tea {
   sealed abstract class Feedback
   case class NoFeedback() extends Feedback
   case class Verdict(card: BigInt, serial: BigInt, answer: String, original: Boolean, ok: Boolean, reason: String,
-                     yes: Control, no: Control) extends Feedback
+                     held: Boolean, yes: Control, no: Control) extends Feedback
   case class View(screen: Screen, language: Language, start: Control, refresh: Control, submit: Control,
                   continue: Control, end: Control, save: Control, yes: Control, no: Control,
                   feedback: Feedback, deadline: BigInt, expiry: Ui, warnOnLeave: Boolean, metrics: Metrics, progress: Progress)
@@ -313,21 +323,23 @@ object Tea {
     require(valid(m))
     m.screen match {
       case Active(r) if mayCorrect(r.state.base.phase) => r.state.undo match {
-        case CanUndo(before,original,reason,ok) =>
+        case CanUndo(before,original,reason,last,_) =>
           Core.sameKeysContain(before.deck,r.state.base.deck,before.active)
-          Verdict(before.active,before.serial,before.answer,original,ok,reason,
-          control(m,Core.canCorrect(r.state,before.serial,true),Correct(before.serial,true)),
-          control(m,Core.canCorrect(r.state,before.serial,false),Correct(before.serial,false)))
+          val review=isReviewing(r.state.base.phase)
+          val ok=r.state.base.phase match {case Reviewing(pick)=>pick;case _=>last}
+          Verdict(before.active,before.serial,before.answer,original,ok,reason,review,
+          control(m,if(review)!ok else Core.canCorrect(r.state,before.serial,true),Correct(before.serial,true)),
+          control(m,if(review)ok else Core.canCorrect(r.state,before.serial,false),Correct(before.serial,false)))
         case NoUndo() => NoFeedback()
       }
       case _ => NoFeedback()
     }
   }.ensuring(v=>v match {
-    case Verdict(card,serial,_,_,ok,_,yes,no) => m.screen match {
-      case Active(r) => contains(r.state.base.deck,card) &&
+    case Verdict(card,serial,_,_,ok,_,review,yes,no) => m.screen match {
+      case Active(r) => contains(r.state.base.deck,card) && review==isReviewing(r.state.base.phase) &&
         yes.message==Ui(m.epoch,m.revision,Correct(serial,true)) && no.message==Ui(m.epoch,m.revision,Correct(serial,false)) &&
         yes.enabled == !ok && no.enabled == ok &&
-        yes.enabled==Core.canCorrect(r.state,serial,true) && no.enabled==Core.canCorrect(r.state,serial,false)
+        (review || (yes.enabled==Core.canCorrect(r.state,serial,true) && no.enabled==Core.canCorrect(r.state,serial,false)))
       case _ => false
     }
     case NoFeedback() => true
@@ -341,7 +353,7 @@ object Tea {
     val stats=m.screen match {case Active(r)=>metrics(r.state.base.history);case _=>Metrics(0,0,0)}
     val bar=m.screen match {case Active(r)=>progress(r);case _=>Progress(0,0)}
     View(m.screen,m.language,control(m,m.screen==Catalogue() && anySelected(m.choices),Start()),control(m,mayLeave(m),Refresh()),
-      control(m,p==Answering(),Submit()),control(m,p==Showing(),Continue()),control(m,mayEnd(p),EndSession()),
+      control(m,p==Answering(),Submit()),control(m,p==Showing() || isReviewing(p),Continue()),control(m,mayEnd(p),EndSession()),
       control(m,p==Complete() || p==SaveFailed(),Save()),control(m,p==SelfJudging(),Judge(true)),control(m,p==SelfJudging(),Judge(false)),
       feedback(m),due,expiry,warn,stats,bar)
   }.ensuring(v=>v.screen==m.screen && v.language==m.language &&
@@ -355,7 +367,7 @@ object Tea {
     v.refresh.message==Ui(m.epoch,m.revision,Refresh()) && v.refresh.enabled==mayLeave(m) &&
     (m.screen match {
       case Active(r) => v.end.enabled==mayEnd(r.state.base.phase) &&
-        v.continue.enabled==(r.state.base.phase==Showing()) &&
+        v.continue.enabled==(r.state.base.phase==Showing() || isReviewing(r.state.base.phase)) &&
         v.save.enabled==(r.state.base.phase==Complete() || r.state.base.phase==SaveFailed()) &&
         v.yes.enabled==(r.state.base.phase==SelfJudging()) && v.no.enabled==v.yes.enabled
       case _ => !v.end.enabled && !v.continue.enabled && !v.save.enabled && !v.yes.enabled && !v.no.enabled

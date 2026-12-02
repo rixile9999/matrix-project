@@ -7,11 +7,13 @@ import { defaultPolicy } from '../core/policy.mjs';
 import { cardIndex, selectSets } from '../core/set.mjs';
 import { buildCatalogue } from '../core/catalogue.mjs';
 import { buildSession } from '../core/plan.mjs';
+import { parseProgressBody } from '../core/progress.mjs';
 import { history, parseSessionBody, recordSession, todayRow } from '../core/record.mjs';
 import { cardStates, carvedCount } from '../core/schedule.mjs';
 import { parseGradeBody, shortCircuit } from '../core/grade.mjs';
 import { appendAnswers, appendLines, loadSets, readEvents } from './files.mjs';
 import { saveOnce } from './save.mjs';
+import { removeJournal, storeProgress, sweepJournals } from './journal.mjs';
 import { runGrader } from './grader.mjs';
 import { localIso, ymd } from './time.mjs';
 
@@ -43,22 +45,30 @@ const serveStatic = (res, rawPath, webDir) => {
 export const startDrill = async ({
 	sets, logPath, answersDir, port = 4610, host = '127.0.0.1', policy = defaultPolicy,
 	schedule = cardStates, scheduleLabel = "Review schedule",
-	grader = {}, now = () => new Date(), stamp = () => ({}), onSessionEnd = async () => {}, webDir = join(root, 'web'), extraRoute = async () => false
+	grader = {}, now = () => new Date(), stamp = () => ({}), onSessionEnd = async () => {}, eventOf = (line) => line, webDir = join(root, 'web'), extraRoute = async () => false
 }) => {
 	const g = { cmd: 'claude', timeoutMs: 15000, promptPath: join(root, 'grader.md'), ...grader };
 	const prompt = readFileSync(g.promptPath, 'utf8');
 	const today = () => ymd(now()), refs = () => (typeof sets === 'function' ? sets() : sets); // sets: array or function, re-evaluated per request
+	// Closes every journal still open (a session that was never finished); onSessionEnd runs once if anything was written.
+	const sweep = async () => {
+		if (!sweepJournals({ logPath, answersDir, policy, stamp, eventOf })) return;
+		try { await onSessionEnd(); } catch { /* not fatal */ }
+	};
+	await sweep();
 	const server = createServer(async (req, res) => {
 		const path = (req.url ?? '/').split('?')[0];
 		try {
             if (await extraRoute(req, res)) return;
 			if (path === '/api/sets') {
                 if (req.method !== 'GET') return send(res, 405, { error: 'method' });
+                await sweep();
                 const catalogue = buildCatalogue({ sets: loadSets(refs()), states: schedule(readEvents(logPath), policy), today: today(), policy });
                 return send(res, 200, { ...catalogue, schedule: scheduleLabel });
             }
             if (path === '/api/session') {
 				if (req.method === 'GET') {
+                    await sweep();
                     const query = new URL(req.url, 'http://localhost').searchParams;
                     const selected = query.has('set') ? query.getAll('set') : null;
                     const chosen = unwrap(selectSets(loadSets(refs()), selected));
@@ -69,12 +79,19 @@ export const startDrill = async ({
 				const body = unwrap(parseSessionBody(raw));
 				if (body.attempts.length) {
 					const rec = recordSession({ body, events: readEvents(logPath), at: localIso(new Date(body.endedAt)), policy, stamp });
+					rec.lines = rec.lines.map(eventOf);
 					if (raw.sessionId !== undefined) saveOnce({ sessionId: raw.sessionId, body, rec, logPath, answersDir, date: ymd(new Date(body.endedAt)) });
                     else { appendLines(logPath, rec.lines); appendAnswers(answersDir, today(), rec.answers); }
 					try { await onSessionEnd(); } catch { /* not fatal */ }
 				}
+				removeJournal(answersDir, raw.sessionId); // the final body wins over any journal
 				const events = readEvents(logPath);
 				return send(res, 200, { ok: true, today: todayRow(history(events), today()), carved: carvedCount(schedule(events, policy), policy) });
+			}
+			if (path === '/api/session/progress') {
+				if (req.method !== 'POST') return send(res, 405, { error: 'method' });
+				const decision = storeProgress(answersDir, unwrap(parseProgressBody(await readJson(req, 1_048_576))));
+				return send(res, 200, decision === 'store' ? { ok: true } : { ok: true, [decision === 'stale' ? 'stale' : 'closed']: true });
 			}
 			if (path === '/api/grade') {
 				if (req.method !== 'POST') return send(res, 405, { error: 'method' });

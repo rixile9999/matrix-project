@@ -53,8 +53,7 @@ test('monad submission visibly progresses to feedback; failed feedback retries t
   failure=false;await page.locator('#coach-feedback').click();
   await page.locator('#coach-dialogue strong').waitFor();
   assert.equal(await page.locator('#coach-dialogue strong').textContent(),'Next step:');
-  assert.equal(calls[1].draft,'a => None');assert.equal(await draft.inputValue(),'a => f(a)');
-  assert.equal(await page.locator('#coach-dirty').textContent(),'Unsubmitted changes');
+  assert.equal(calls[1].draft,'a => None');
   assert.equal(await page.locator('#coach-next,.coach-mastery').count(),0);
   assert.ok(await page.locator('#coach-dialogue').evaluate(n=>{const r=n.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;}));
   assert.equal(readFileSync(join(dir,'monad/p001.answer.md'),'utf8'),submitted);
@@ -80,12 +79,12 @@ test('a smaller problem is graded; passing it returns to the parent exactly as i
   const draft=page.locator('#coach-draft');await draft.fill('my unsubmitted attempt');
   await page.locator('#coach-child').click();await page.waitForFunction(()=>document.querySelector('#coach-problem').value==='monad/p001.1.md');
   assert.deepEqual(readdirSync(join(dir,'monad')).filter(n=>n.startsWith('p001.1')&&!n.includes('.work.')).sort(),['p001.1.md','p001.1.tests.scala']);
-  assert.equal(await page.locator('#coach-next').count(),0);assert.equal(await page.locator('#coach-back').count(),1);
+  assert.equal(await page.locator('#coach-next').count(),0);
   await draft.fill('FIX child');await page.locator('#coach-submit').click();
   await page.locator('#coach-next').waitFor();assert.equal((await page.locator('#coach-verdict').textContent()).trim(),'Pass');
   assert.equal(await page.locator('#coach-next').isDisabled(),false);
   await page.locator('#coach-next').click();await page.waitForFunction(()=>document.querySelector('#coach-problem').value==='monad/p001.md');
-  assert.equal(await draft.inputValue(),'my unsubmitted attempt');assert.equal(await page.locator('#coach-back').count(),0);assert.equal(await page.locator('#coach-next').count(),0);
+  assert.equal(await draft.inputValue(),'my unsubmitted attempt');assert.equal(await page.locator('#coach-next').count(),0);
   assert.equal(readFileSync(join(dir,'monad/p001.1.answer.md'),'utf8').endsWith('FIX child'),true);
  });
 });

@@ -9,7 +9,7 @@ const out = join(root, '../drill/web/frontend.js');
 const work = join(root, '.build');
 mkdirSync(work, { recursive: true });
 prepareMarkdown(root);
-const inputs = ['shared/Core.scala','shared/Tea.scala','shared/Coach.scala','browser/Main.scala','browser/CoachUI.scala','browser/CoachRules.scala','browser/WorkUI.scala','browser/Markdown.scala','browser/project.scala','verification/project.scala','verification/Laws.scala','verification/TeaLaws.scala','verification/CoachLaws.scala','stainless.conf','build.mjs','markdown-assets.mjs','package.json','pnpm-lock.yaml'];
+const inputs = ['shared/Core.scala','shared/Tea.scala','shared/Coach.scala','shared/Wire.scala','browser/Main.scala','browser/CoachUI.scala','browser/CoachRules.scala','browser/ProgressRules.scala','browser/WorkUI.scala','browser/Markdown.scala','browser/project.scala','verification/project.scala','verification/Laws.scala','verification/TeaLaws.scala','verification/CoachLaws.scala','stainless.conf','build.mjs','markdown-assets.mjs','package.json','pnpm-lock.yaml'];
 const hash = data => createHash('sha256').update(data).digest('hex');
 const sourceHash = hash(inputs.map(p => p+'\0'+readFileSync(join(root,p),'utf8')).join('\0'));
 const manifestPath = join(work,'manifest.json');
@@ -32,7 +32,7 @@ if (!summary || +summary[1]===0 || summary[1]!==summary[2] || +summary[3] || +su
 console.log(`Stainless: ${summary[2]}/${summary[1]} valid; 0 invalid; 0 unknown`);
 console.log('Scala.js: linking browser…');
 const temporary=join(work,'frontend.js');
-run(['package','browser/project.scala','shared/Core.scala','shared/Tea.scala','shared/Coach.scala','browser/Main.scala','browser/CoachUI.scala','browser/CoachRules.scala','browser/WorkUI.scala','browser/Markdown.scala','--main-class','study.Main','--js-mode','release','-o',temporary,'--force'],'browser-build.log');
+run(['package','browser/project.scala','shared/Core.scala','shared/Tea.scala','shared/Coach.scala','shared/Wire.scala','browser/Main.scala','browser/CoachUI.scala','browser/CoachRules.scala','browser/ProgressRules.scala','browser/WorkUI.scala','browser/Markdown.scala','--main-class','study.Main','--js-mode','release','-o',temporary,'--force'],'browser-build.log');
 renameSync(temporary,out);
 const manifest={sourceHash,coreHash:hash(core),outputHash:hash(readFileSync(out)),verification:{total:+summary[1],valid:+summary[2],invalid:0,unknown:0},builtAt:new Date().toISOString()};
 writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');

@@ -8,7 +8,7 @@ import { createCoachHandler } from './coach/http.mjs';
 import { defaultPolicy, startDrill } from './drill/index.mjs';
 import { loadSets, readEvents } from './drill/shell/files.mjs';
 import { ymd } from './drill/shell/time.mjs';
-import { reviewDue, studyCardStates } from './memorization.mjs';
+import { dueNoteSets, noteSetOf, recalledLine, reviewDue, studyCardStates, withNotes } from './memorization.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 execFileSync(process.execPath, [join(here, 'frontend/build.mjs'), '--if-needed'], { stdio: 'inherit' });
@@ -28,6 +28,10 @@ const activatedSets = () => {
 	});
 };
 
+const today = () => nowOpt ?? ymd(new Date());
+// Due notes are asked as card sets of their own (notes/<date>); `sets` is re-read on every request
+const allSets = () => [...loadSets(activatedSets()), ...dueNoteSets({ dir, events: readEvents(logPath), today: today() }).map((x) => x.set)];
+
 const refreshStats = () => new Promise((done, fail) => execFile(process.execPath,
   [join(here, 'stats.mjs'), logPath, join(dir, 'STATS.md'), ...(nowOpt ? [nowOpt] : [])],
   {timeout:15000}, error => error ? fail(error) : done()));
@@ -37,12 +41,13 @@ const review = () => reviewDue({ sets: loadSets(activatedSets()), events: readEv
 const coach = createCoachHandler(dir, {notes:{afterSave:refreshStats}, review});
 const { url } = await startDrill({
 	extraRoute: coach,
-	sets: activatedSets, // a function: re-read on every request, so a new `activated` line shows up without a restart
+	sets: allSets, // a function: re-read on every request, so a new `activated` line shows up without a restart
 	logPath, answersDir: join(dir, 'recall'), port: Number(opt('port') ?? 4610), policy: defaultPolicy,
-	schedule: studyCardStates, scheduleLabel: 'FSRS',
+	schedule: withNotes(studyCardStates, dir, today), scheduleLabel: 'FSRS',
 	grader: { cmd: opt('grader') ?? 'claude', timeoutMs: Number(opt('grade-timeout') ?? 15000), promptPath: join(here, 'drill', 'grader.md') },
 	...(nowOpt ? { now: () => new Date(`${nowOpt}T12:00:00`) } : {}),
 	stamp: (setId) => ({ field: setId.split('/')[0], id: null, parent: null, depth: null }),
+	eventOf: (line) => recalledLine(line, (date) => noteSetOf({ dir, events: readEvents(logPath), date })?.cards.length ?? 0),
 	onSessionEnd: async () => { await refreshStats(); void coach.poll(); }
 });
 console.log(url);

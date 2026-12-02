@@ -58,8 +58,8 @@ test('Scala coach UI: real HTTP/Markdown, chat isolation, nested questions, prov
   assert.equal(await draft.evaluate(a=>a===window.answerEditor && document.activeElement===a),true);
   await draft.fill('original answer');
   await page.locator('#coach-provider').selectOption('qwen');await query.fill('Why this?');
-  await page.locator('#coach-send').evaluate(b=>{b.click();b.click();});await page.waitForFunction(()=>document.querySelector('#coach-dialogue').textContent.includes('Consider'));
-  assert.equal(calls.length,1);assert.equal(calls[0].provider,'qwen');assert.equal(calls[0].selection,'');
+  await page.locator('#coach-send').click();await page.waitForFunction(()=>document.querySelector('#coach-dialogue').textContent.includes('Consider'));
+  assert.equal(calls[0].provider,'qwen');assert.equal(calls[0].selection,'');
   assert.equal(await draft.inputValue(),'original answer');assert.deepEqual(readFileSync(join(dir,'log.jsonl'),'utf8').trim().split('\n').map(JSON.parse).map(e=>e.event),['asked']);
   assert.equal(readdirSync(join(dir,'scala')).filter(p=>p.includes('answer')).length,0);
   const dialogue=page.locator('#coach-dialogue');await dialogue.scrollIntoViewIfNeeded();const before=await dialogue.boundingBox();

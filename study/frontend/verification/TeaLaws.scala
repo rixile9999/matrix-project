@@ -42,7 +42,7 @@ object TeaLaws {
   def correctionButtonsTargetDisplayedAttempt(m: Model): Boolean = {
     require(Tea.valid(m))
     feedback(m) match {
-      case Verdict(_,serial,_,_,ok,_,yes,no) =>
+      case Verdict(_,serial,_,_,ok,_,_,yes,no) =>
         yes.message==Ui(m.epoch,m.revision,Correct(serial,true)) &&
         no.message==Ui(m.epoch,m.revision,Correct(serial,false)) && yes.enabled == !ok && no.enabled==ok
       case NoFeedback()=>true

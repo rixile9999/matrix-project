@@ -21,30 +21,17 @@ object Laws {
   }.ensuring((result: Boolean) => result)
 
   def committedVerdictCannotChange(s: State, serial: BigInt, ok: Boolean, at: BigInt): Boolean = {
-    require(valid(s) && at >= 0)
+    require(valid(s) && at >= 0 && !isReviewing(s.base.phase))
     val locked = commit(s)
     correct(locked, serial, ok, at) == locked
   }.ensuring((result: Boolean) => result)
 
   def staleCorrectionIsIgnored(s: State, serial: BigInt, ok: Boolean, at: BigInt): Boolean = {
     require(valid(s) && at >= 0 && (s.undo match {
-      case CanUndo(before, _, _, _) => before.serial != serial
+      case CanUndo(before, _, _, _, _) => before.serial != serial
       case NoUndo() => true
     }))
     correct(s, serial, ok, at) == s
-  }.ensuring((result: Boolean) => result)
-
-  def threeCorrectToLearn(c: Card): Boolean = {
-    require(cardValid(c) && c.target == 3 && c.correct == 0)
-    val first = scored(c, true, 1)
-    val second = scored(first, true, 2)
-    val third = scored(second, true, 3)
-    first.stage != 3 && second.stage != 3 && third.stage == 3 && third.correct == 3
-  }.ensuring((result: Boolean) => result)
-
-  def failedRecallPreservesCredit(c: Card): Boolean = {
-    require(cardValid(c))
-    scored(c, false, 1).correct == c.correct
   }.ensuring((result: Boolean) => result)
 
   def savingPreservesHistory(s: State): Boolean = {

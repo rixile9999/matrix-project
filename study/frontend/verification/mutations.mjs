@@ -54,6 +54,7 @@ const mutants=[
 // side, each in its own temporary copy.
 const groups={
  'shared/Tea.scala':['shared/Core.scala','shared/Tea.scala','verification/Laws.scala','verification/TeaLaws.scala'],
+ 'shared/Core.scala':['shared/Core.scala','shared/Tea.scala','verification/Laws.scala','verification/TeaLaws.scala'],
  'shared/Coach.scala':['shared/Coach.scala','verification/CoachLaws.scala']
 };
 const common=['verification/project.scala','stainless.conf'];
